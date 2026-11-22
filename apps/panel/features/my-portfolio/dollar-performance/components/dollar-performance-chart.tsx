@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import {
-  BarElement,
   CategoryScale,
   Chart as ChartJS,
   Filler,
@@ -19,8 +18,6 @@ import { Chart } from "react-chartjs-2"
 import {
   ArrowDownIcon,
   ArrowUpIcon,
-  CircleDollarSignIcon,
-  WalletIcon,
 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -47,7 +44,6 @@ ChartJS.register(
   LinearScale,
   PointElement,
   LineElement,
-  BarElement,
   Tooltip,
   Filler
 )
@@ -137,22 +133,22 @@ function ExternalTradeTooltip({ state }: { state: ExternalTooltipState }) {
         opacity: coords.placed ? state.opacity : 0,
       }}
     >
-      <p className="mb-2 text-center text-[11px] font-semibold tabular-nums text-muted-foreground">
+      <p className="mb-2 text-center text-[11px] font-bold tabular-nums text-muted-foreground">
         {state.datetime}
       </p>
       <table className="w-full overflow-hidden rounded-lg text-[11px]">
         <thead>
           <tr className="border-b border-border/70 bg-muted/60 text-muted-foreground">
-            <th className="bg-muted/60 px-1.5 py-1.5 text-start font-medium">
+            <th className="bg-muted/60 px-1.5 py-1.5 text-start font-semibold">
               دارایی
             </th>
-            <th className="bg-muted/60 px-1.5 py-1.5 text-start font-medium">
+            <th className="bg-muted/60 px-1.5 py-1.5 text-start font-semibold">
               نوع معامله
             </th>
-            <th className="bg-muted/60 px-1.5 py-1.5 text-start font-medium">
+            <th className="bg-muted/60 px-1.5 py-1.5 text-start font-semibold">
               سهم از سبد
             </th>
-            <th className="bg-muted/60 px-1.5 py-1.5 text-start font-medium">
+            <th className="bg-muted/60 px-1.5 py-1.5 text-start font-semibold">
               مقدار پس از معامله
             </th>
           </tr>
@@ -163,7 +159,7 @@ function ExternalTradeTooltip({ state }: { state: ExternalTooltipState }) {
               key={`${trade.asset}-${trade.type}`}
               className="align-middle odd:bg-muted/25 even:bg-muted/10"
             >
-              <td className="px-1.5 py-1.5 font-medium">{trade.asset}</td>
+              <td className="px-1.5 py-1.5 font-semibold">{trade.asset}</td>
               <td className="px-1.5 py-1.5">
                 <span
                   className={cn(
@@ -181,10 +177,12 @@ function ExternalTradeTooltip({ state }: { state: ExternalTooltipState }) {
                   {trade.type === "buy" ? "خرید" : "فروش"}
                 </span>
               </td>
-              <td className="px-1.5 py-1.5 tabular-nums">
+              <td className="px-1.5 py-1.5 font-medium tabular-nums">
                 {trade.sharePercent}%
               </td>
-              <td className="px-1.5 py-1.5 tabular-nums">{trade.amountAfter}</td>
+              <td className="px-1.5 py-1.5 font-medium tabular-nums">
+                {trade.amountAfter}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -196,35 +194,29 @@ function ExternalTradeTooltip({ state }: { state: ExternalTooltipState }) {
 
 function ChartLegend() {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-center gap-2.5 text-[11px] font-semibold text-muted-foreground">
       <span className="inline-flex items-center gap-1.5">
-        <span className="size-2.5 rounded-full bg-[#fbbf24]" aria-hidden />
+        <span className="size-2 rounded-full bg-[#fbbf24]" aria-hidden />
         برداشت
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="size-2.5 rounded-full bg-[#38bdf8]" aria-hidden />
+        <span className="size-2 rounded-full bg-[#38bdf8]" aria-hidden />
         واریز
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <ArrowDownIcon className="size-3 text-loss" aria-hidden />
+        <span className="size-2 rounded-full bg-[#ef4444]" aria-hidden />
         فروش
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <ArrowUpIcon className="size-3 text-gain" aria-hidden />
+        <span className="size-2 rounded-full bg-[#22c55e]" aria-hidden />
         خرید
       </span>
     </div>
   )
 }
 
-function MarkerIcon({ kind }: { kind: MarkerKind }) {
-  if (kind === "buy") return <ArrowUpIcon className="size-3" aria-hidden />
-  if (kind === "sell") return <ArrowDownIcon className="size-3" aria-hidden />
-  if (kind === "deposit") return <WalletIcon className="size-3" aria-hidden />
-  return <CircleDollarSignIcon className="size-3" aria-hidden />
-}
-
-function PulsingMarker({
+/** Small visible point markers for buy/sell/deposit/withdraw */
+function DotMarker({
   kind,
   left,
   top,
@@ -250,36 +242,25 @@ function PulsingMarker({
       onMouseLeave={onLeave}
       onBlur={onLeave}
     >
-      <span className="relative flex size-7 items-center justify-center">
+      <span className="relative flex size-3 items-center justify-center">
         <span
-          className="absolute inset-0 animate-ping rounded-full opacity-35"
+          className="size-2 rounded-full ring-1 ring-background"
           style={{ backgroundColor: color }}
-          aria-hidden
         />
-        <span
-          className="absolute inset-0.5 rounded-full opacity-25"
-          style={{
-            backgroundColor: color,
-            animation: "perf-marker-pulse 1.8s ease-out infinite",
-          }}
-          aria-hidden
-        />
-        <span
-          className={cn(
-            "relative flex size-5 items-center justify-center text-white shadow-md ring-2 ring-background",
-            kind === "buy" || kind === "sell" ? "rounded-md" : "rounded-full"
-          )}
-          style={{ backgroundColor: color }}
-        >
-          <MarkerIcon kind={kind} />
-        </span>
       </span>
     </button>
   )
 }
 
-export function DollarPerformanceChart() {
-  const [range, setRange] = useState<PerformanceRange>("3M")
+type DollarPerformanceChartProps = {
+  range: PerformanceRange
+  onRangeChange: (range: PerformanceRange) => void
+}
+
+export function DollarPerformanceChart({
+  range,
+  onRangeChange,
+}: DollarPerformanceChartProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ChartJS | null>(null)
   const [markerPositions, setMarkerPositions] = useState<MarkerPos[]>([])
@@ -319,7 +300,7 @@ export function DollarPerformanceChart() {
 
       const slot = counts.get(localIndex) ?? 0
       counts.set(localIndex, slot + 1)
-      const nudge = slot === 0 ? 0 : slot % 2 === 1 ? 10 : -10
+      const nudge = slot === 0 ? 0 : slot % 2 === 1 ? 8 : -8
 
       next.push({
         key: `${marker.index}-${marker.kind}-${slot}`,
@@ -337,12 +318,11 @@ export function DollarPerformanceChart() {
     return () => cancelAnimationFrame(frame)
   }, [syncMarkers, points, range])
 
-  const data: ChartData = useMemo(
+  const data: ChartData<"line"> = useMemo(
     () => ({
       labels: points.map((point) => point.label),
       datasets: [
         {
-          type: "line" as const,
           label: "return",
           data: points.map((point) => point.value),
           borderColor: "#fbbf24",
@@ -366,30 +346,14 @@ export function DollarPerformanceChart() {
           pointHoverRadius: 0,
           pointHitRadius: 0,
           tension: 0,
-          // * Fill to chart bottom so gold area meets blue bars
-          fill: "start",
-          yAxisID: "y",
-          order: 1,
-        },
-        {
-          type: "bar" as const,
-          label: "volume",
-          data: points.map((point) => point.volume),
-          backgroundColor: "#38bdf8aa",
-          hoverBackgroundColor: "#38bdf8aa",
-          borderRadius: 2,
-          barPercentage: 0.5,
-          categoryPercentage: 0.75,
-          yAxisID: "y1",
-          // * Drawn above fill so bars sit inside the gold area
-          order: 2,
+          fill: "origin",
         },
       ],
     }),
     [points]
   )
 
-  const options: ChartOptions = useMemo(
+  const options: ChartOptions<"line"> = useMemo(
     () => ({
       responsive: true,
       maintainAspectRatio: false,
@@ -407,7 +371,7 @@ export function DollarPerformanceChart() {
           grid: { display: false },
           ticks: {
             color: "#94a3b8",
-            font: { size: 10, family: "ui-sans-serif, system-ui" },
+            font: { size: 10, family: "ui-sans-serif, system-ui", weight: 600 },
             maxRotation: 0,
             autoSkip: true,
             maxTicksLimit: 7,
@@ -425,19 +389,11 @@ export function DollarPerformanceChart() {
           grid: { color: "rgba(128,128,128,0.1)" },
           ticks: {
             color: "#94a3b8",
-            font: { size: 10, family: "ui-sans-serif, system-ui" },
+            font: { size: 10, family: "ui-sans-serif, system-ui", weight: 600 },
             callback: (value) =>
               typeof value === "number" ? `${value}%` : value,
           },
           border: { display: false },
-        },
-        y1: {
-          position: "right",
-          display: false,
-          // * Bars stay short and sit in the bottom of the gold fill
-          min: 0,
-          max: 70,
-          grid: { drawOnChartArea: false },
         },
       },
       onResize: () => {
@@ -449,15 +405,8 @@ export function DollarPerformanceChart() {
 
   return (
     <Card className="flex w-full min-w-0 flex-col gap-0 overflow-hidden py-0 ring-inset">
-      <style>{`
-        @keyframes perf-marker-pulse {
-          0% { transform: scale(1); opacity: 0.35; }
-          70% { transform: scale(1.85); opacity: 0; }
-          100% { transform: scale(1.85); opacity: 0; }
-        }
-      `}</style>
-      <CardHeader className="shrink-0 gap-3 border-b border-border px-4 py-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <CardHeader className="shrink-0 gap-2 border-b border-border px-3 py-2.5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="inline-flex flex-wrap gap-0.5 rounded-lg border border-border bg-muted/20 p-0.5">
             {RANGE_OPTIONS.map((item) => (
               <Button
@@ -466,10 +415,10 @@ export function DollarPerformanceChart() {
                 size="sm"
                 variant={range === item.id ? "default" : "ghost"}
                 className={cn(
-                  "h-7 px-2.5 text-[11px]",
+                  "h-7 px-2.5 text-[11px] font-semibold",
                   range !== item.id && "text-muted-foreground"
                 )}
-                onClick={() => setRange(item.id)}
+                onClick={() => onRangeChange(item.id)}
               >
                 {item.label}
               </Button>
@@ -478,7 +427,7 @@ export function DollarPerformanceChart() {
           <ChartLegend />
         </div>
       </CardHeader>
-      <CardContent className="relative px-3 py-3">
+      <CardContent className="relative px-2.5 py-2.5">
         <div
           ref={wrapRef}
           className="relative h-[240px] sm:h-[260px] xl:h-[280px]"
@@ -487,13 +436,13 @@ export function DollarPerformanceChart() {
             ref={(instance) => {
               chartRef.current = instance ?? null
             }}
-            type="bar"
+            type="line"
             data={data}
             options={options}
           />
 
           {markerPositions.map((item) => (
-            <PulsingMarker
+            <DotMarker
               key={item.key}
               kind={item.marker.kind}
               left={item.left}

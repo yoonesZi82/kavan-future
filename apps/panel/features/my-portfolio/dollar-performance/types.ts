@@ -23,30 +23,37 @@ export type ChartMarker = {
   trades: readonly ChartTradeRow[]
 }
 
-export type StatusMetric = {
-  id: string
+export type GrowthTone = "gain" | "neutral" | "info"
+
+export type GrowthDirection = {
   label: string
   value: string
-  tone: "gain" | "neutral" | "info"
+  tone: GrowthTone
 }
 
-export type ReturnMetric = {
-  id: string
-  label: string
-  value: string
+export type PortfolioStatusContent = {
+  direction: GrowthDirection
+  recommendation: string
+  checks: readonly SummaryCheck[]
 }
+
+export type KeyLevelKind = "support" | "resistance"
 
 export type KeyLevel = {
   id: string
   label: string
   dollar: string
   distance: string
+  kind: KeyLevelKind
 }
 
 export type CompareAsset = {
   id: string
   label: string
-  note: string
+  /** Relative performance phrase without the period clause */
+  relativeText: string
+  /** True when the reference asset beat the portfolio in the period */
+  beatsPortfolio: boolean
 }
 
 export type SummaryCheck = {

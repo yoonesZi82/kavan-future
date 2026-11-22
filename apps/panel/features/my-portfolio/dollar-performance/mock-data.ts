@@ -1,12 +1,11 @@
+import portfolioStatusJson from "./portfolio-status.json"
 import type {
   ChartMarker,
   ChartPoint,
   CompareAsset,
   KeyLevel,
   PerformanceRange,
-  ReturnMetric,
-  StatusMetric,
-  SummaryCheck,
+  PortfolioStatusContent,
 } from "./types"
 
 export const RANGE_OPTIONS: readonly {
@@ -19,6 +18,15 @@ export const RANGE_OPTIONS: readonly {
   { id: "1Y", label: "۱س" },
   { id: "ALL", label: "همه" },
 ]
+
+/** Human-readable period labels for compare copy (matches chart range). */
+export const RANGE_PERIOD_LABELS: Record<PerformanceRange, string> = {
+  "1M": "۱ ماهه",
+  "3M": "۳ ماهه",
+  "6M": "۶ ماهه",
+  "1Y": "۱ ساله",
+  ALL: "کل دوره",
+}
 
 /** Rising gold line — English digits on chart axes/labels. */
 export const PERFORMANCE_POINTS: readonly ChartPoint[] = [
@@ -167,16 +175,8 @@ export const CHART_MARKERS: readonly ChartMarker[] = [
   },
 ]
 
-export const STATUS_METRICS: readonly StatusMetric[] = [
-  { id: "direction", label: "جهت رشد", value: "صعودی", tone: "gain" },
-  { id: "intensity", label: "شدت حرکت", value: "متوسط", tone: "neutral" },
-  { id: "structure", label: "ساختار حرکت", value: "شتاب‌دار", tone: "info" },
-]
-
-export const RETURN_METRICS: readonly ReturnMetric[] = [
-  { id: "1m", label: "بازده ۱ ماهه", value: "+۱۲.۸٪" },
-  { id: "1y", label: "بازده ۱ ساله", value: "+۷۴.۳٪" },
-]
+/** Growth direction + copy driven by portfolio-status.json */
+export const PORTFOLIO_STATUS: PortfolioStatusContent = portfolioStatusJson as PortfolioStatusContent
 
 export const CURRENT_PORTFOLIO_USD = "۹۸٬۵۴۰"
 
@@ -186,24 +186,28 @@ export const KEY_LEVELS: readonly KeyLevel[] = [
     label: "حمایت استاتیک",
     dollar: "۹۲٬۴۰۰",
     distance: "−۶.۲٪",
+    kind: "support",
   },
   {
     id: "dynamic-support",
     label: "حمایت داینامیک",
     dollar: "۹۵٬۱۰۰",
     distance: "−۳.۵٪",
+    kind: "support",
   },
   {
     id: "static-resistance",
     label: "مقاومت استاتیک",
     dollar: "۱۰۴٬۲۰۰",
     distance: "+۵.۷٪",
+    kind: "resistance",
   },
   {
     id: "dynamic-resistance",
     label: "مقاومت داینامیک",
     dollar: "۱۰۱٬۸۰۰",
     distance: "+۳.۳٪",
+    kind: "resistance",
   },
 ]
 
@@ -215,25 +219,28 @@ export const COMPARE_ASSETS: readonly CompareAsset[] = [
   {
     id: "btc",
     label: "بیت‌کوین",
-    note: "بیت‌کوین در این بازه ۵٪ بهتر از سبد شما عمل کرده است.",
+    relativeText: "۵٪ بهتر از سبد شما عمل کرده است.",
+    beatsPortfolio: true,
   },
   {
     id: "gold",
     label: "طلا ۱۸ عیار",
-    note: "طلا در این بازه ۲.۱٪ ضعیف‌تر از سبد شما بوده است.",
+    relativeText: "۲.۱٪ ضعیف‌تر از سبد شما بوده است.",
+    beatsPortfolio: false,
   },
   {
     id: "index",
     label: "شاخص کل",
-    note: "شاخص کل در این بازه ۸.۴٪ ضعیف‌تر از سبد شما بوده است.",
+    relativeText: "۸.۴٪ ضعیف‌تر از سبد شما بوده است.",
+    beatsPortfolio: false,
   },
 ]
 
 export const SUMMARY_TEXT =
   "رشد پایدار سبد همراه با کنترل ریسک نشان می‌دهد استراتژی فعلی با شرایط بازار هم‌خوان است."
 
-export const SUMMARY_CHECKS: readonly SummaryCheck[] = [
+export const SUMMARY_CHECKS = [
   { id: "trend", label: "روند کلی", value: "صعودی" },
   { id: "risk", label: "سطح ریسک", value: "متوسط" },
   { id: "market", label: "وضعیت بازار", value: "پایدار" },
-]
+] as const
