@@ -1,36 +1,19 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import { BellIcon, MaximizeIcon, SearchIcon } from "lucide-react"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { SidebarTrigger } from "@workspace/ui/components/sidebar"
 import { DASHBOARD_HEADER_HEIGHT_CLASS } from "@/components/dashboard/shell/chrome"
+import { HeaderLastSynced } from "@/components/dashboard/header/header-last-synced"
 import { MarketStatus } from "@/components/dashboard/header/market-status"
 import { useGlobalSearch } from "@/components/dashboard/search/global-search-context"
 import { AnimatedThemeToggler } from "@workspace/ui/components/animated-theme-toggler"
 import { UserMenu } from "@/features/auth/components/user-menu"
 
-const dateFormatter = new Intl.DateTimeFormat("fa-IR", {
-  weekday: "long",
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-})
-
 export function AppHeader() {
-  const [nowLabel, setNowLabel] = useState("")
   const { openSearch } = useGlobalSearch()
-
-  useEffect(() => {
-    const tick = () => setNowLabel(dateFormatter.format(new Date()))
-    tick()
-    const id = window.setInterval(tick, 60_000)
-    return () => window.clearInterval(id)
-  }, [])
 
   return (
     <header className="sticky top-0 z-30 w-full border-b border-border bg-background/90 backdrop-blur supports-backdrop-filter:bg-background/80">
@@ -41,9 +24,7 @@ export function AppHeader() {
           <SidebarTrigger className="hidden md:inline-flex" />
           <div className="min-w-0 leading-tight">
             <p className="truncate text-sm font-semibold">آینده‌کاوان</p>
-            <p className="hidden min-h-[14px] text-[11px] text-muted-foreground md:block">
-              {nowLabel}
-            </p>
+            <HeaderLastSynced />
           </div>
         </div>
 
