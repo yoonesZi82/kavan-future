@@ -7,20 +7,39 @@ import { Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { cn } from "@workspace/ui/lib/utils"
-
-const PANEL_URL = "https://kavan-panel-gamma.vercel.app/market-pulse/"
+import {
+  loginRequest,
+  redirectToPanelWithAccess,
+  registerRequest,
+  type AuthApiError,
+} from "@/lib/auth-api"
 
 export function RegisterForm() {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
-  const [status, setStatus] = useState<"idle" | "loading" | "done">("idle")
+  const [status, setStatus] = useState<"idle" | "loading" | "error">("idle")
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setStatus("loading")
-    window.setTimeout(() => setStatus("done"), 1100)
+    setErrorMessage(null)
+    try {
+      const result = await registerRequest({ email, password, name })
+      if (result.access) {
+        redirectToPanelWithAccess(result.access, "/")
+        return
+      }
+      // Register without tokens → login then redirect
+      const { access } = await loginRequest(email, password)
+      redirectToPanelWithAccess(access, "/")
+    } catch (error) {
+      const apiError = error as AuthApiError
+      setStatus("error")
+      setErrorMessage(apiError.message || "ثبت‌نام ناموفق بود.")
+    }
   }
 
   return (
@@ -61,6 +80,7 @@ export function RegisterForm() {
               className="h-11 ps-10"
               placeholder="you@example.com"
               autoComplete="email"
+              aria-invalid={status === "error"}
             />
           </span>
         </label>
@@ -78,6 +98,7 @@ export function RegisterForm() {
               className="h-11 ps-10 pe-10"
               placeholder="حداقل ۶ کاراکتر"
               autoComplete="new-password"
+              aria-invalid={status === "error"}
             />
             <button
               type="button"
@@ -95,8 +116,7 @@ export function RegisterForm() {
         </label>
 
         <p className="text-[11px] leading-5 text-muted-foreground">
-          با ادامه، شرایط استفاده و حریم خصوصی را می‌پذیرید. (دمو — بدون ذخیره
-          واقعی داده)
+          با ادامه، شرایط استفاده و حریم خصوصی را می‌پذیرید.
         </p>
 
         <Button
@@ -111,26 +131,21 @@ export function RegisterForm() {
               در حال ساخت حساب...
             </>
           ) : (
-            "ایجاد حساب آزمایشی"
+            "ایجاد حساب"
           )}
         </Button>
       </form>
 
       <AnimatePresence>
-        {status === "done" ? (
+        {errorMessage ? (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="mt-4 rounded-xl border border-primary/30 bg-primary/10 px-3 py-3 text-sm"
+            className="mt-4 rounded-xl border border-loss/30 bg-loss/10 px-3 py-3 text-sm text-loss"
+            role="alert"
           >
-            <p className="font-medium text-primary">حساب دمو آماده شد.</p>
-            <Link
-              href={PANEL_URL}
-              className="mt-1 inline-block text-xs text-foreground underline-offset-4 hover:underline"
-            >
-              ورود به داشبورد →
-            </Link>
+            {errorMessage}
           </motion.div>
         ) : null}
       </AnimatePresence>

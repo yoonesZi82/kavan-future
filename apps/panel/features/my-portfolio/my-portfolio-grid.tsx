@@ -1,38 +1,116 @@
 "use client"
 
-import { AssetAllocationCard } from "./components/asset-allocation-card"
-import { HoldingsCard } from "./components/holdings-card"
-import { MoversPanel } from "./components/movers-panel"
-import { PerformanceAnalysis } from "./components/performance-analysis"
-import { PerformanceChart } from "./components/performance-chart"
-import { PortfolioKpiCards } from "./components/portfolio-kpi-cards"
-import { PortfolioStatusCard } from "./components/portfolio-status-card"
+import { useState } from "react"
+import { QueryErrorState } from "@/components/feedback/query-error-state"
+import { PortfolioHeader } from "@/features/my-portfolio/phase1/components/portfolio-header"
+import { KpiCards } from "@/features/my-portfolio/phase1/components/kpi-cards"
+import { HoldingsTable } from "@/features/my-portfolio/phase1/components/holdings-table"
+import { AdminDebugPanel } from "@/features/my-portfolio/phase1/components/admin-debug-panel"
+import {
+  unwrapPhase1,
+  usePortfolioPhase1,
+  useRefreshPhase1,
+} from "@/features/my-portfolio/phase1/hooks"
+import { CreateTransactionForm } from "@/features/my-portfolio/transactions/components/create-transaction-form"
+import type { Phase1Holding } from "@/features/my-portfolio/phase1/types"
 
-// * Portfolio dashboard body — toolbar lives in my-portfolio/layout
 export function MyPortfolioGrid() {
-  return (
-    <>
-      <PortfolioKpiCards />
+  const { data, isLoading, isError, error, refetch, isFetching } =
+    usePortfolioPhase1()
+  const refreshPhase1 = useRefreshPhase1()
+  const [refreshing, setRefreshing] = useState(false)
 
-      {/* * Middle row: left stack + holdings share one height; no dead gaps */}
-      <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(260px,0.9fr)_minmax(0,1.8fr)] xl:min-h-[520px]">
-        <div className="flex h-full min-h-0 min-w-0 flex-col gap-4">
-          <div className="flex min-h-0 flex-[1.15] flex-col">
-            <AssetAllocationCard />
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col">
-            <PortfolioStatusCard />
-          </div>
+  const { lastSyncedAt, data: phase1 } = unwrapPhase1(data)
+  const holdings = (phase1.holdings ?? []) as Phase1Holding[]
+
+  async function handleRefresh() {
+    setRefreshing(true)
+    try {
+      await refreshPhase1()
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="h-20 animate-pulse rounded-xl bg-muted" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />
+          ))}
         </div>
-        <HoldingsCard />
       </div>
+    )
+  }
 
-      {/* * Bottom row: chart / analysis / movers stretch to the same height */}
-      <div className="grid items-stretch gap-4 lg:grid-cols-2 xl:grid-cols-[1.25fr_1fr_minmax(220px,0.75fr)] xl:min-h-[360px]">
-        <PerformanceChart />
-        <PerformanceAnalysis />
-        <MoversPanel />
-      </div>
-    </>
+  if (isError) {
+    return (
+      <QueryErrorState
+        error={error}
+        titleOverride="نتوانستیم سبد شما را بارگذاری کنیم"
+        isRetrying={isFetching}
+        onRetry={() => void refetch()}
+      />
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <PortfolioHeader
+        lastSyncedAt={lastSyncedAt}
+        usdIrrRateUsed={
+          typeof phase1.usd_irr_rate_used === "number"
+            ? phase1.usd_irr_rate_used
+            : undefined
+        }
+        usdtAsOfDate={
+          typeof phase1.usdt_as_of_date === "string"
+            ? phase1.usdt_as_of_date
+            : undefined
+        }
+        onRefresh={handleRefresh}
+        refreshing={refreshing}
+      />
+
+      <KpiCards
+        totalValueIrr={
+          typeof phase1.total_value_irr === "number"
+            ? phase1.total_value_irr
+            : undefined
+        }
+        totalValueUsd={
+          typeof phase1.total_value_usd === "number"
+            ? phase1.total_value_usd
+            : undefined
+        }
+        cashIrr={
+          typeof phase1.cash_irr === "number" ? phase1.cash_irr : undefined
+        }
+        realizedPnl={
+          typeof phase1.total_realized_pnl_irr === "number"
+            ? phase1.total_realized_pnl_irr
+            : undefined
+        }
+        unrealizedPnl={
+          typeof phase1.total_unrealized_pnl_irr === "number"
+            ? phase1.total_unrealized_pnl_irr
+            : undefined
+        }
+      />
+
+      <section className="space-y-3">
+        <h2 className="text-base font-semibold">دارایی‌ها</h2>
+        <HoldingsTable holdings={holdings} />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-base font-semibold">ثبت تراکنش</h2>
+        <CreateTransactionForm />
+      </section>
+
+      <AdminDebugPanel data={phase1} />
+    </div>
   )
 }

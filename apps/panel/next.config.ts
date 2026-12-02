@@ -1,5 +1,9 @@
 import type { NextConfig } from "next"
 
+const apiBase =
+  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") ??
+  "http://127.0.0.1:8000/api"
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   transpilePackages: [
@@ -10,6 +14,10 @@ const nextConfig: NextConfig = {
   // * Same-origin proxies — browser must not call upstream (CORS on deploy)
   async rewrites() {
     return [
+      {
+        source: "/api/backend/:path*",
+        destination: `${apiBase}/:path*`,
+      },
       {
         source: "/api/market-chart",
         destination:

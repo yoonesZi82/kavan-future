@@ -1,7 +1,7 @@
 import { createMetadata } from "@/lib/seo/create-metadata"
 import { UsersGrid } from "@/features/users/users-grid"
+import { AdminGuard } from "@/components/guards/AdminGuard"
 
-// * Admin user management — mock list/detail until billing/auth API
 export const metadata = createMetadata({
   title: "کاربران",
   description:
@@ -12,5 +12,9 @@ export const metadata = createMetadata({
 })
 
 export default function UsersPage() {
-  return <UsersGrid />
+  return (
+    <AdminGuard>
+      <UsersGrid />
+    </AdminGuard>
+  )
 }

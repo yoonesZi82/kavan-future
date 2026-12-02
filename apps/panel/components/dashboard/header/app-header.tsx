@@ -10,6 +10,7 @@ import { DASHBOARD_HEADER_HEIGHT_CLASS } from "@/components/dashboard/shell/chro
 import { MarketStatus } from "@/components/dashboard/header/market-status"
 import { useGlobalSearch } from "@/components/dashboard/search/global-search-context"
 import { AnimatedThemeToggler } from "@workspace/ui/components/animated-theme-toggler"
+import { UserMenu } from "@/features/auth/components/user-menu"
 
 const dateFormatter = new Intl.DateTimeFormat("fa-IR", {
   weekday: "long",
@@ -73,6 +74,7 @@ export function AppHeader() {
             <MaximizeIcon />
           </Button>
           <AnimatedThemeToggler />
+          <UserMenu />
           <Button
             variant="ghost"
             size="icon-sm"

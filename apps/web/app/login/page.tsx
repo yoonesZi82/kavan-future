@@ -1,8 +1,8 @@
+import { Suspense } from "react"
 import { createMetadata } from "@/lib/seo/create-metadata"
 import { AuthShell } from "@/components/auth/auth-shell"
 import { LoginForm } from "@/components/auth/login-form"
 
-// * Login demo UI — no real auth yet; full-bleed via SiteChrome
 export const metadata = createMetadata({
   title: "ورود به حساب کاربری",
   description:
@@ -14,7 +14,15 @@ export const metadata = createMetadata({
 export default function LoginPage() {
   return (
     <AuthShell mode="login">
-      <LoginForm />
+      <Suspense
+        fallback={
+          <div className="text-center text-sm text-muted-foreground">
+            در حال بارگذاری...
+          </div>
+        }
+      >
+        <LoginForm />
+      </Suspense>
     </AuthShell>
   )
 }
