@@ -51,10 +51,16 @@ export function useCreateTransaction() {
         queryKey: queryKeys.portfolio.transactions(),
       })
       void queryClient.invalidateQueries({
-        queryKey: queryKeys.portfolio.phase2({}),
+        queryKey: queryKeys.portfolio.phase1(),
       })
       void queryClient.invalidateQueries({
-        queryKey: queryKeys.portfolio.phase3({}),
+        queryKey: [...queryKeys.portfolio.all, "phase2"],
+      })
+      void queryClient.invalidateQueries({
+        queryKey: [...queryKeys.portfolio.all, "phase3"],
+      })
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.portfolio.phase4(),
       })
     },
     onError: (error) => {

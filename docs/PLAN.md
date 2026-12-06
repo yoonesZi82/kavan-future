@@ -144,8 +144,23 @@ See `docs/OPEN-QUESTIONS.md`. Frontend assumes:
 
 ---
 
+## Phase 2 — «سبد من» checklist
+
+Golden Rule: KPI/holdings from phase1 only; charts/alerts/donut/history from phase2 only. Price entry only via shared `PricePerUnitField` (no FX conversion on client).
+
+- [x] **P2-T00** Shared helpers gap-fill: gold token, delta indicator, `resolveCapitalFlow`, signed percent if needed + tests
+- [x] **P2-T01** Market inputs align: documented fields + `useSupportedAssets` with currency
+- [x] **P2-T02** Phase1 KPI/holdings + cash for buy validation
+- [x] **P2-T03** Reusable TransactionsTable + client pagination + onRowClick
+- [x] **P2-T03b** `PricePerUnitField` + Add/Edit/Sell modals + `validation.ts` + `buildTransactionPayload` + tests
+- [x] **P2-T04** Page shell, URL state, `useMyPortfolio`, README, header last_synced from phase2
+- [x] **P2-T05** Phase2 widgets (alerts, TWR/value/donut/area, stats, monthly, history)
+- [x] **P2-T06** TradeImpactModal
+- [x] **P2-T07** Hardening
+
 ## Progress log
 
 - Wave 1 + secure cookie auth implemented in panel/web; typecheck + vitest green.
 - Backend cookie-native issuance still unconfirmed — BFF temporary JSON→HttpOnly bridge documented in OPEN-QUESTIONS.
 - T06–T15: API/registry scaffolds landed; rich chart UIs deferred until response shapes confirmed.
+- Phase 2 «سبد من» implemented (T00–T07 + T03b): shared PricePerUnitField, URL state, phase2 charts (lazy recharts), TradeImpactModal.

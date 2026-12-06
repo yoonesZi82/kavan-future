@@ -14,6 +14,15 @@ export const cashColor = {
   border: "border-sky-500/20",
 } as const
 
+/** Gold accent — active period tab, TWR line, trade-day marker */
+export const goldAccent = {
+  text: "text-amber-600 dark:text-amber-400",
+  bg: "bg-amber-500/15",
+  border: "border-amber-500/40",
+  stroke: "#d4a017",
+  fill: "rgba(212, 160, 23, 0.15)",
+} as const
+
 export type TransactionType = "buy" | "sell" | "deposit" | "withdraw"
 
 export const transactionTypeColors: Record<

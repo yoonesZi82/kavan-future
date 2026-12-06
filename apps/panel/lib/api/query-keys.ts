@@ -10,6 +10,7 @@ export const queryKeys = {
       [...queryKeys.portfolio.all, "phase2", filters] as const,
     phase3: (filters: Record<string, unknown>) =>
       [...queryKeys.portfolio.all, "phase3", filters] as const,
+    phase4: () => [...queryKeys.portfolio.all, "phase4"] as const,
     transactions: () =>
       [...queryKeys.portfolio.all, "transactions"] as const,
     marketInputs: () =>

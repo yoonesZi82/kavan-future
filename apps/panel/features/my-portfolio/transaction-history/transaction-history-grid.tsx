@@ -29,7 +29,7 @@ export function TransactionHistoryGrid() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">تاریخچه تراکنش‌ها</h1>
-      <TransactionsTable transactions={transactions} />
+      <TransactionsTable rows={transactions} />
     </div>
   )
 }

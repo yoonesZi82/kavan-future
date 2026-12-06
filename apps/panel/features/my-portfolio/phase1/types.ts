@@ -14,6 +14,8 @@ export type Phase1Data = {
   total_value_irr?: number
   total_value_usd?: number
   cash_irr?: number
+  /** Optional; may be absent — never invent via client FX. TODO(backend) */
+  cash_usd?: number
   total_realized_pnl_irr?: number
   total_unrealized_pnl_irr?: number
   holdings?: Phase1Holding[]

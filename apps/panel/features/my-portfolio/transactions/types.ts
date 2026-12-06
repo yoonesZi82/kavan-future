@@ -28,6 +28,8 @@ export type CreateTransactionBody =
       asset: string
       quantity: number
       price_per_unit: number
+      currency_input?: "TOMAN" | "USD"
+      usd_rate_at_transaction_date?: number
       total_amount?: number
       transaction_date?: string
       notes?: string

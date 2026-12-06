@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { getAssetLabel } from "@/lib/asset-labels"
 import { queryKeys } from "@/lib/api/query-keys"
 import { getMarketInputs } from "./api"
-import type { SupportedAsset } from "./types"
+import type { AssetCurrency, SupportedAsset } from "./types"
 
 function asNumber(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value
@@ -15,13 +15,20 @@ function asNumber(value: unknown): number | null {
   return null
 }
 
-function extractUsdIrr(data: Record<string, unknown>): number | null {
+function asCurrency(value: unknown): AssetCurrency {
+  if (typeof value === "string" && value.toUpperCase() === "USD") return "USD"
+  return "TOMAN"
+}
+
+export function extractUsdIrrRate(
+  data: Record<string, unknown> | undefined
+): number | null {
+  if (!data) return null
   const candidates = [
+    data.current_usd_irr_rate,
     data.usd_irr_rate,
     data.usd_irr,
     data.usdt_irr,
-    data.USD_IRR,
-    (data.rates as Record<string, unknown> | undefined)?.usd_irr,
   ]
   for (const c of candidates) {
     const n = asNumber(c)
@@ -30,19 +37,12 @@ function extractUsdIrr(data: Record<string, unknown>): number | null {
   return null
 }
 
-function extractPrices(
+export function extractPrices(
   data: Record<string, unknown>
 ): Record<string, number> {
   const out: Record<string, number> = {}
-  const bags = [
-    data.prices,
-    data.live_prices,
-    data.current_prices,
-    data.assets,
-  ]
-
-  for (const bag of bags) {
-    if (!bag || typeof bag !== "object" || Array.isArray(bag)) continue
+  const bag = data.current_prices ?? data.prices ?? data.live_prices
+  if (bag && typeof bag === "object" && !Array.isArray(bag)) {
     for (const [key, value] of Object.entries(bag as Record<string, unknown>)) {
       if (value && typeof value === "object" && !Array.isArray(value)) {
         const price =
@@ -55,27 +55,19 @@ function extractPrices(
       }
     }
   }
+  return out
+}
 
-  const currencies = data.asset_currencies ?? data.supported_assets
-  if (Array.isArray(currencies)) {
-    for (const item of currencies) {
-      if (typeof item === "string") {
-        if (!(item in out)) out[item] = out[item] ?? 0
-      } else if (item && typeof item === "object") {
-        const rec = item as Record<string, unknown>
-        const symbol =
-          (typeof rec.symbol === "string" && rec.symbol) ||
-          (typeof rec.asset === "string" && rec.asset) ||
-          null
-        if (!symbol) continue
-        const price =
-          asNumber(rec.price) ?? asNumber(rec.price_per_unit) ?? out[symbol]
-        if (price !== undefined && price !== null) out[symbol] = price
-        else if (!(symbol in out)) out[symbol] = 0
-      }
+export function extractAssetCurrencies(
+  data: Record<string, unknown>
+): Record<string, AssetCurrency> {
+  const out: Record<string, AssetCurrency> = {}
+  const bag = data.asset_currencies
+  if (bag && typeof bag === "object" && !Array.isArray(bag)) {
+    for (const [key, value] of Object.entries(bag as Record<string, unknown>)) {
+      out[key] = asCurrency(value)
     }
   }
-
   return out
 }
 
@@ -93,17 +85,29 @@ export function useSupportedAssets(): SupportedAsset[] {
   const { data } = useMarketInputs()
   return useMemo(() => {
     if (!data) return []
-    const prices = extractPrices(data)
-    return Object.entries(prices).map(([symbol, price]) => ({
+    const record = data as Record<string, unknown>
+    const prices = extractPrices(record)
+    const currencies = extractAssetCurrencies(record)
+    const symbols = new Set([
+      ...Object.keys(prices),
+      ...Object.keys(currencies),
+    ])
+    return [...symbols].map((symbol) => ({
       symbol,
       label: getAssetLabel(symbol),
-      price: price || null,
+      price: prices[symbol] ?? null,
+      currency: currencies[symbol] ?? "TOMAN",
     }))
   }, [data])
 }
 
 export function useUsdIrrRate(): number | null {
   const { data } = useMarketInputs()
-  if (!data) return null
-  return extractUsdIrr(data)
+  return extractUsdIrrRate(data as Record<string, unknown> | undefined)
+}
+
+export function useAssetCurrency(symbol: string | undefined): AssetCurrency {
+  const assets = useSupportedAssets()
+  if (!symbol) return "TOMAN"
+  return assets.find((a) => a.symbol === symbol)?.currency ?? "TOMAN"
 }

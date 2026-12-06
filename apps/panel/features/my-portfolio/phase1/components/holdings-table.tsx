@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@workspace/ui/components/button"
 import { getAssetLabel, getAssetUnit } from "@/lib/asset-labels"
 import { pnlColor } from "@/lib/colors"
 import { formatPercent, formatQuantity, formatToman } from "@/lib/format"
@@ -8,9 +9,10 @@ import { cn } from "@workspace/ui/lib/utils"
 
 type HoldingsTableProps = {
   holdings: Phase1Holding[]
+  onSell?: (holding: Phase1Holding) => void
 }
 
-export function HoldingsTable({ holdings }: HoldingsTableProps) {
+export function HoldingsTable({ holdings, onSell }: HoldingsTableProps) {
   if (holdings.length === 0) {
     return (
       <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
@@ -32,6 +34,9 @@ export function HoldingsTable({ holdings }: HoldingsTableProps) {
             <th className="px-3 py-2 font-medium">سود/زیان</th>
             <th className="px-3 py-2 font-medium">بازدهی</th>
             <th className="px-3 py-2 font-medium">نقدشده</th>
+            {onSell ? (
+              <th className="px-3 py-2 font-medium">عملیات</th>
+            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -40,10 +45,10 @@ export function HoldingsTable({ holdings }: HoldingsTableProps) {
               <td className="px-3 py-2 font-medium">
                 {getAssetLabel(row.asset)}
               </td>
-              <td className="px-3 py-2 tabular-nums">
+              <td className="px-3 py-2 font-bold tabular-nums">
                 {formatQuantity(row.total_quantity, getAssetUnit(row.asset))}
               </td>
-              <td className="px-3 py-2 tabular-nums">
+              <td className="px-3 py-2 font-bold tabular-nums">
                 {formatToman(row.average_cost)}
               </td>
               <td className="px-3 py-2 tabular-nums text-muted-foreground">
@@ -54,7 +59,7 @@ export function HoldingsTable({ holdings }: HoldingsTableProps) {
               </td>
               <td
                 className={cn(
-                  "px-3 py-2 tabular-nums",
+                  "px-3 py-2 font-bold tabular-nums",
                   pnlColor(row.unrealized_pnl_irr)
                 )}
               >
@@ -76,6 +81,18 @@ export function HoldingsTable({ holdings }: HoldingsTableProps) {
               >
                 {formatToman(row.realized_pnl_irr)}
               </td>
+              {onSell ? (
+                <td className="px-3 py-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onSell(row)}
+                  >
+                    فروش
+                  </Button>
+                </td>
+              ) : null}
             </tr>
           ))}
         </tbody>

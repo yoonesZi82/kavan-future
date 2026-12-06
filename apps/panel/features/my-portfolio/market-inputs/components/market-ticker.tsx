@@ -1,7 +1,7 @@
 "use client"
 
 import { QueryErrorState } from "@/components/feedback/query-error-state"
-import { formatToman } from "@/lib/format"
+import { formatToman, formatUsd } from "@/lib/format"
 import { useMarketInputs, useSupportedAssets } from "../hooks"
 
 export function MarketTicker() {
@@ -52,7 +52,9 @@ export function MarketTicker() {
         >
           <p className="text-xs text-muted-foreground">{asset.label}</p>
           <p className="text-sm font-semibold tabular-nums">
-            {formatToman(asset.price)}
+            {asset.currency === "USD"
+              ? formatUsd(asset.price)
+              : formatToman(asset.price)}
           </p>
         </div>
       ))}
