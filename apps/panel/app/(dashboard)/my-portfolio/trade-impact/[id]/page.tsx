@@ -1,26 +1,19 @@
-"use client"
+import { Suspense } from "react"
+import { TradeImpactPageClient } from "./trade-impact-page-client"
 
-import { use } from "react"
-import { TradeImpactModal } from "@/features/my-portfolio/trade-impact/components/trade-impact-modal"
-import { useRouter } from "next/navigation"
+/** Dynamic [id] makes layout usePathname suspend — allow blocking for this route. */
+export const instant = false
 
-export default function TradeImpactPage({
-  params,
-}: {
+type PageProps = {
   params: Promise<{ id: string }>
-}) {
-  const { id } = use(params)
-  const router = useRouter()
+}
 
+export default function TradeImpactPage({ params }: PageProps) {
   return (
-    <div className="p-4">
-      <TradeImpactModal
-        open
-        transactionId={id}
-        onOpenChange={(open) => {
-          if (!open) router.push("/my-portfolio")
-        }}
-      />
-    </div>
+    <Suspense
+      fallback={<div className="h-64 animate-pulse rounded-xl bg-muted" />}
+    >
+      <TradeImpactPageClient params={params} />
+    </Suspense>
   )
 }
