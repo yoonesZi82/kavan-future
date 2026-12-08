@@ -1,10 +1,11 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import {
   ArrowDownToLineIcon,
   ArrowUpFromLineIcon,
   CrosshairIcon,
+  Loader2,
 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -21,7 +22,13 @@ import {
 import { JalaliDatePicker } from "@workspace/ui/components/jalali-date-picker"
 import { Label } from "@workspace/ui/components/label"
 import { Textarea } from "@workspace/ui/components/textarea"
+import {
+  formatJalaliDate,
+  parseJalaliDate,
+  toAsciiDigits,
+} from "@workspace/ui/lib/jalali-date"
 import { cn } from "@workspace/ui/lib/utils"
+import { useCreateTransaction } from "@/features/my-portfolio/transactions/hooks"
 
 type CashKind = "deposit" | "withdraw"
 
@@ -32,15 +39,6 @@ type CashTransactionDialogProps = {
 
 const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹"
 
-function toAsciiDigits(raw: string): string {
-  return raw.replace(/[۰-۹٠-٩]/g, (char) => {
-    const persian = PERSIAN_DIGITS.indexOf(char)
-    if (persian >= 0) return String(persian)
-    const arabic = "٠١٢٣٤٥٦٧٨٩".indexOf(char)
-    return arabic >= 0 ? String(arabic) : char
-  })
-}
-
 function formatAmount(raw: string): string {
   const digits = toAsciiDigits(raw).replace(/\D/g, "")
   if (!digits) return ""
@@ -49,28 +47,76 @@ function formatAmount(raw: string): string {
   return grouped.replace(/\d/g, (digit) => PERSIAN_DIGITS[Number(digit)] ?? digit)
 }
 
+function parseAmount(raw: string): number | null {
+  const digits = toAsciiDigits(raw).replace(/\D/g, "")
+  if (!digits) return null
+  const value = Number(digits)
+  return Number.isFinite(value) && value > 0 ? value : null
+}
+
+function jalaliToIso(value: string): string | null {
+  const date = parseJalaliDate(value)
+  if (!date) return null
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, "0")
+  const d = String(date.getDate()).padStart(2, "0")
+  return `${y}-${m}-${d}`
+}
+
 export function CashTransactionDialog({
   open,
   onOpenChange,
 }: CashTransactionDialogProps) {
+  const createTx = useCreateTransaction()
   const [kind, setKind] = useState<CashKind>("deposit")
-  const [amount, setAmount] = useState("۵۰٬۰۰۰٬۰۰۰")
-  const [date, setDate] = useState("۱۴۰۳/۰۵/۱۵")
+  const [amount, setAmount] = useState("")
+  const [date, setDate] = useState(() => formatJalaliDate(new Date()))
   const [note, setNote] = useState("")
+  const [localError, setLocalError] = useState<string | null>(null)
 
-  function resetAndClose() {
+  useEffect(() => {
+    if (!open) return
     setKind("deposit")
-    setAmount("۵۰٬۰۰۰٬۰۰۰")
-    setDate("۱۴۰۳/۰۵/۱۵")
+    setAmount("")
+    setDate(formatJalaliDate(new Date()))
     setNote("")
-    onOpenChange(false)
+    setLocalError(null)
+  }, [open])
+
+  const submitting = createTx.isPending
+  const amountValue = parseAmount(amount)
+  const isoDate = jalaliToIso(date)
+  const canSubmit = amountValue != null && !!isoDate && !submitting
+
+  async function handleSubmit() {
+    setLocalError(null)
+    if (amountValue == null) {
+      setLocalError("مبلغ معتبر وارد کنید.")
+      return
+    }
+    if (!isoDate) {
+      setLocalError("تاریخ معتبر وارد کنید.")
+      return
+    }
+
+    try {
+      await createTx.mutateAsync({
+        transaction_type: kind,
+        total_amount: amountValue,
+        transaction_date: isoDate,
+        ...(note.trim() ? { notes: note.trim() } : {}),
+      })
+      onOpenChange(false)
+    } catch {
+      // toast handled in useCreateTransaction.onError
+    }
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-5 sm:max-w-md" showCloseButton>
         <DialogHeader>
-          <DialogTitle>ثبت تراکنش نقدی (شبیه‌سازی)</DialogTitle>
+          <DialogTitle>ثبت تراکنش نقدی</DialogTitle>
         </DialogHeader>
 
         <div className="grid grid-cols-2 gap-2">
@@ -80,6 +126,7 @@ export function CashTransactionDialog({
             tone="deposit"
             icon={<ArrowDownToLineIcon className="size-4" aria-hidden />}
             onClick={() => setKind("deposit")}
+            disabled={submitting}
           />
           <KindButton
             active={kind === "withdraw"}
@@ -87,6 +134,7 @@ export function CashTransactionDialog({
             tone="withdraw"
             icon={<ArrowUpFromLineIcon className="size-4" aria-hidden />}
             onClick={() => setKind("withdraw")}
+            disabled={submitting}
           />
         </div>
 
@@ -102,6 +150,7 @@ export function CashTransactionDialog({
                 value={amount}
                 onChange={(event) => setAmount(formatAmount(event.target.value))}
                 inputMode="numeric"
+                disabled={submitting}
                 className="font-sans text-sm tabular-nums"
               />
             </InputGroup>
@@ -114,6 +163,7 @@ export function CashTransactionDialog({
               value={date}
               onValueChange={setDate}
               size="default"
+              disabled={submitting}
             />
           </div>
 
@@ -124,23 +174,39 @@ export function CashTransactionDialog({
               value={note}
               onChange={(event) => setNote(event.target.value)}
               placeholder="توضیحات مربوط به تراکنش..."
+              disabled={submitting}
               className="min-h-24 resize-none bg-background"
             />
           </div>
         </div>
 
+        {localError ? (
+          <p className="text-sm text-loss" role="alert">
+            {localError}
+          </p>
+        ) : null}
+
         <div className="flex w-full gap-2">
           <Button
             type="button"
             className="flex-1 bg-amber-400 text-amber-950 hover:bg-amber-300"
-            onClick={resetAndClose}
+            disabled={!canSubmit}
+            onClick={() => void handleSubmit()}
           >
-            تایید و ثبت
+            {submitting ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                در حال ثبت...
+              </>
+            ) : (
+              "تایید و ثبت"
+            )}
           </Button>
           <Button
             type="button"
             variant="outline"
             className="flex-1 border-gain/50 text-gain hover:bg-gain/10 hover:text-gain"
+            disabled={submitting}
             onClick={() => onOpenChange(false)}
           >
             انصراف
@@ -157,19 +223,22 @@ function KindButton({
   tone,
   icon,
   onClick,
+  disabled,
 }: {
   active: boolean
   label: string
   tone: CashKind
   icon: ReactNode
   onClick: () => void
+  disabled?: boolean
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       className={cn(
-        "flex h-12 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors",
+        "flex h-12 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50",
         active &&
           tone === "deposit" &&
           "border-gain bg-gain text-white shadow-sm",
