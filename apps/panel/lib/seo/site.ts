@@ -6,5 +6,7 @@ export const SITE_DEFAULT_DESCRIPTION =
 export const SITE_LOCALE = "fa_IR"
 
 export function getSiteUrl(): URL {
-  return new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000")
+  // Prefer build-time public env; fall back without throwing so metadata stays static.
+  const raw = process.env.NEXT_PUBLIC_APP_URL?.trim()
+  return new URL(raw && raw.length > 0 ? raw : "http://localhost:3004")
 }

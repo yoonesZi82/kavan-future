@@ -1,16 +1,12 @@
 "use client"
 
-import { use } from "react"
-import { useRouter } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { TradeImpactModal } from "@/features/my-portfolio/trade-impact/components/trade-impact-modal"
 
-export function TradeImpactPageClient({
-  params,
-}: {
-  params: Promise<{ id: string }>
-}) {
-  const { id } = use(params)
+export function TradeImpactPageClient() {
+  const params = useParams<{ id: string }>()
   const router = useRouter()
+  const id = typeof params?.id === "string" ? params.id : ""
 
   return (
     <div className="p-4">
