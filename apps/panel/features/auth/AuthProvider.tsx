@@ -87,11 +87,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         let access = getAccessToken()
         if (!access) {
           const refreshed = await refreshSession()
-          access = refreshed?.access ?? null
-          if (access) setAccessToken(access)
+          // Handoff from /auth/callback may set the token while refresh runs
+          access = refreshed?.access ?? getAccessToken()
+          if (refreshed?.access) setAccessToken(refreshed.access)
         }
+        access = access ?? getAccessToken()
         if (!access) {
-          if (!cancelled) {
+          if (!cancelled && !getAccessToken()) {
             setUser(null)
             setStatus("unauthenticated")
           }
@@ -99,6 +101,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         await loadMe()
       } catch {
+        // Do not wipe a token that /auth/callback just established
+        if (getAccessToken()) return
         clearAccessToken()
         if (!cancelled) {
           setUser(null)

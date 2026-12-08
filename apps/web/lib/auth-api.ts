@@ -144,6 +144,10 @@ export async function registerRequest(input: {
 export function redirectToPanelWithAccess(access: string, next = "/") {
   const panel = getPanelUrl()
   const url = new URL(`${panel}/auth/callback`)
-  const hash = new URLSearchParams({ access, next })
-  window.location.assign(`${url.toString()}#${hash.toString()}`)
+  // Assign hash via URL API so encoding of JWT characters stays correct.
+  url.hash = new URLSearchParams({
+    access,
+    next: next.startsWith("/") ? next : "/",
+  }).toString()
+  window.location.assign(url.toString())
 }
