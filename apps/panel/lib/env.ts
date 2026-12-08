@@ -23,9 +23,12 @@ export function getApiBaseUrl(): string {
   return readPublic("NEXT_PUBLIC_API_BASE_URL", "http://127.0.0.1:8000/api")
 }
 
-/** Same-origin browser base for portfolio APIs (Next rewrite). */
+/**
+ * Browser API base for portfolio /auth/me and feature calls.
+ * Uses NEXT_PUBLIC_API_BASE_URL directly (e.g. http://127.0.0.1:8000/api).
+ */
 export function getBrowserApiBaseUrl(): string {
-  return "/api/backend"
+  return getApiBaseUrl()
 }
 
 /** Panel public origin. */

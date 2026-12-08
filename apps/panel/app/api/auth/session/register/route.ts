@@ -48,10 +48,19 @@ export async function POST(request: Request) {
     [AUTH_FIELD_MAP.register.name]: name,
   }
 
-  const { status, data } = await djangoFetch("/auth/register/", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  })
+  let status: number
+  let data: Awaited<ReturnType<typeof djangoFetch>>["data"]
+  try {
+    ;({ status, data } = await djangoFetch("/auth/register/", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }))
+  } catch {
+    return Response.json(
+      { detail: "سرویس احراز هویت در دسترس نیست." },
+      { status: 502, headers }
+    )
+  }
 
   if (status >= 400) {
     return Response.json(errorPayload(data, "ثبت‌نام ناموفق بود."), {

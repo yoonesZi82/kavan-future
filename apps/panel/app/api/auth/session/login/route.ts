@@ -50,10 +50,19 @@ export async function POST(request: Request) {
   }
   payload[AUTH_FIELD_MAP.login.identity] = identity
 
-  const { status, data } = await djangoFetch("/auth/login/", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  })
+  let status: number
+  let data: Awaited<ReturnType<typeof djangoFetch>>["data"]
+  try {
+    ;({ status, data } = await djangoFetch("/auth/login/", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }))
+  } catch {
+    return Response.json(
+      { detail: "سرویس احراز هویت در دسترس نیست." },
+      { status: 502, headers }
+    )
+  }
 
   if (status >= 400) {
     return Response.json(errorPayload(data, "ورود ناموفق بود."), {

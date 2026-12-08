@@ -22,8 +22,8 @@ export function RegisterForm() {
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle")
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function submit() {
+    if (status === "loading") return
     setStatus("loading")
     setErrorMessage(null)
     try {
@@ -42,6 +42,12 @@ export function RegisterForm() {
     }
   }
 
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    event.stopPropagation()
+    void submit()
+  }
+
   return (
     <div>
       <div className="text-center">
@@ -51,7 +57,12 @@ export function RegisterForm() {
         </h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
+      <form
+        method="post"
+        noValidate
+        onSubmit={handleSubmit}
+        className="mt-8 flex flex-col gap-4"
+      >
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium">نام و نام خانوادگی</span>
           <span className="relative">

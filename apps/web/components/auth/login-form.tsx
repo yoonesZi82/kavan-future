@@ -24,8 +24,8 @@ export function LoginForm() {
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle")
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function submit() {
+    if (status === "loading") return
     setStatus("loading")
     setErrorMessage(null)
     try {
@@ -38,6 +38,12 @@ export function LoginForm() {
     }
   }
 
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    event.stopPropagation()
+    void submit()
+  }
+
   return (
     <div>
       <div className="text-center">
@@ -46,7 +52,12 @@ export function LoginForm() {
           خوش آمدید
         </h1>
       </div>
-      <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
+      <form
+        method="post"
+        noValidate
+        onSubmit={handleSubmit}
+        className="mt-8 flex flex-col gap-4"
+      >
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium">ایمیل</span>
           <span className="relative">

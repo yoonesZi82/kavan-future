@@ -11,6 +11,11 @@ function readPublic(name: string, fallback: string): string {
   return trimTrailingSlash(fallback)
 }
 
+/** Upstream Django API base including `/api`. */
+export function getApiBaseUrl(): string {
+  return readPublic("NEXT_PUBLIC_API_BASE_URL", "http://127.0.0.1:8000/api")
+}
+
 export function getPanelUrl(): string {
   return readPublic("NEXT_PUBLIC_PANEL_URL", "http://localhost:3004")
 }
