@@ -1,7 +1,9 @@
 "use client"
 
-import { LogOut, User } from "lucide-react"
+import { useState } from "react"
+import { LogOut, Settings, User } from "lucide-react"
 import { useAuth } from "@/features/auth/AuthProvider"
+import { AccountDialog } from "@/features/auth/components/account-dialog"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import type { SubscriptionTier } from "@/features/auth/types"
@@ -19,12 +21,14 @@ const TIER_LABEL: Record<SubscriptionTier, string> = {
 }
 
 export function UserMenu() {
-  const { user, status, logout } = useAuth()
+  const { user, status, tier, logout } = useAuth()
+  const [accountOpen, setAccountOpen] = useState(false)
 
   if (status !== "authenticated" || !user) return null
 
-  const display =
-    user.name || user.username || user.email || "کاربر"
+  const display = user.username || "کاربر"
+  const knownTier: SubscriptionTier | null =
+    tier === "unknown" || tier === "loading" ? null : tier
 
   return (
     <div className="flex items-center gap-2">
@@ -34,16 +38,32 @@ export function UserMenu() {
         </span>
         <div className="leading-tight">
           <p className="max-w-[10rem] truncate text-sm font-medium">{display}</p>
-          <span
-            className={cn(
-              "inline-flex rounded-md px-1.5 py-0.5 text-[10px] font-semibold",
-              TIER_STYLES[user.tier]
-            )}
-          >
-            {TIER_LABEL[user.tier]}
-          </span>
+          {knownTier ? (
+            <span
+              className={cn(
+                "inline-flex rounded-md px-1.5 py-0.5 text-[10px] font-semibold",
+                TIER_STYLES[knownTier]
+              )}
+            >
+              {TIER_LABEL[knownTier]}
+            </span>
+          ) : (
+            <span
+              className="inline-block h-4 w-12 animate-pulse rounded-md bg-muted"
+              aria-hidden
+            />
+          )}
         </div>
       </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label="تنظیمات حساب"
+        onClick={() => setAccountOpen(true)}
+      >
+        <Settings className="size-4" />
+      </Button>
       <Button
         type="button"
         variant="ghost"
@@ -53,6 +73,7 @@ export function UserMenu() {
       >
         <LogOut className="size-4" />
       </Button>
+      <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} />
     </div>
   )
 }

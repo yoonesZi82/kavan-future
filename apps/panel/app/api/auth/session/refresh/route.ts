@@ -1,10 +1,6 @@
 import { corsHeaders, optionsResponse } from "@/lib/auth/cors"
-import {
-  djangoFetch,
-  errorPayload,
-  pickAccess,
-  pickRefresh,
-} from "@/lib/auth/django"
+import { djangoFetch, errorPayload, pickAccess } from "@/lib/auth/django"
+import { API } from "@/lib/api/endpoints"
 import { REFRESH_COOKIE } from "@/lib/auth/cookie-names"
 import {
   buildClearCookieHeaders,
@@ -32,9 +28,9 @@ export async function POST(request: Request) {
     )
   }
 
-  // Cookie-first: still send body if Django expects JSON refresh until cookie-native.
+  // Contract §3: POST { refresh } -> { access } only (no rotation).
   // TODO(backend): drop JSON body when Django reads HttpOnly cookie only.
-  const { status, data } = await djangoFetch("/auth/refresh/", {
+  const { status, data } = await djangoFetch(API.auth.refresh, {
     method: "POST",
     body: JSON.stringify({ [AUTH_FIELD_MAP.tokens.refresh]: refresh }),
     headers: {
@@ -53,16 +49,9 @@ export async function POST(request: Request) {
   }
 
   const access = pickAccess(data)
-  const rotated = pickRefresh(data)
-  if (rotated) {
-    for (const cookie of buildSetCookieHeaders(rotated)) {
-      headers.append("Set-Cookie", cookie)
-    }
-  } else {
-    // Keep existing refresh cookie alive
-    for (const cookie of buildSetCookieHeaders(refresh)) {
-      headers.append("Set-Cookie", cookie)
-    }
+  // Only `access` is returned (no refresh rotation): keep the SAME refresh token.
+  for (const cookie of buildSetCookieHeaders(refresh)) {
+    headers.append("Set-Cookie", cookie)
   }
 
   if (!access) {

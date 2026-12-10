@@ -24,17 +24,9 @@ export function extractUsdIrrRate(
   data: Record<string, unknown> | undefined
 ): number | null {
   if (!data) return null
-  const candidates = [
-    data.current_usd_irr_rate,
-    data.usd_irr_rate,
-    data.usd_irr,
-    data.usdt_irr,
-  ]
-  for (const c of candidates) {
-    const n = asNumber(c)
-    if (n !== null) return n
-  }
-  return null
+  // Contract §8: the only field is `current_usd_irr_rate`. It is sent as
+  // `usd_rate_at_transaction_date` verbatim and must never be computed.
+  return asNumber(data.current_usd_irr_rate)
 }
 
 export function extractPrices(

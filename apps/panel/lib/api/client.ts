@@ -5,6 +5,8 @@ import axios, {
 } from "axios"
 import { getBrowserApiBaseUrl, getLoginUrl } from "@/lib/env"
 import { toApiError, type ApiError } from "@/lib/api/errors"
+import { API } from "@/lib/api/endpoints"
+import { SESSION_API } from "@/lib/api/session-endpoints"
 import {
   clearAccessToken,
   getAccessToken,
@@ -15,16 +17,17 @@ type RetriableConfig = InternalAxiosRequestConfig & {
   _retry?: boolean
 }
 
-const REFRESH_PATH = "/api/auth/session/refresh"
-const SKIP_REFRESH_PATHS = [
-  "/api/auth/session/login",
-  "/api/auth/session/register",
-  "/api/auth/session/refresh",
-  "/api/auth/session/logout",
-  "/auth/login",
-  "/auth/register",
-  "/auth/refresh",
-  "/auth/logout",
+const REFRESH_PATH = SESSION_API.refresh
+const SKIP_REFRESH_PATHS: string[] = [
+  SESSION_API.login,
+  SESSION_API.register,
+  SESSION_API.refresh,
+  SESSION_API.logout,
+  API.auth.login,
+  API.auth.register,
+  API.auth.token,
+  API.auth.refresh,
+  API.auth.logout,
 ]
 
 let refreshPromise: Promise<string | null> | null = null

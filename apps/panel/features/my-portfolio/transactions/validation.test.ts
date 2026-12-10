@@ -100,6 +100,7 @@ describe("buildTransactionPayload", () => {
       currency_input: "USD",
       usd_rate_at_transaction_date: 60000,
       transaction_date: "2026-08-15",
+      notes: "",
     })
   })
 })

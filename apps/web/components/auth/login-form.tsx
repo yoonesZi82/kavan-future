@@ -1,10 +1,11 @@
-"use client"
+﻿"use client"
 
 import { useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
-import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react"
+import { Eye, EyeOff, Loader2, Lock } from "lucide-react"
+import { IdentityField } from "@/components/auth/identity-field"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { cn } from "@workspace/ui/lib/utils"
@@ -18,7 +19,7 @@ export function LoginForm() {
   const searchParams = useSearchParams()
   const nextPath = searchParams.get("next") || "/"
 
-  const [email, setEmail] = useState("")
+  const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle")
@@ -29,7 +30,7 @@ export function LoginForm() {
     setStatus("loading")
     setErrorMessage(null)
     try {
-      const { access } = await loginRequest(email, password)
+      const { access } = await loginRequest(username, password)
       redirectToPanelWithAccess(access, nextPath)
     } catch (error) {
       const apiError = error as AuthApiError
@@ -58,22 +59,11 @@ export function LoginForm() {
         onSubmit={handleSubmit}
         className="mt-8 flex flex-col gap-4"
       >
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">ایمیل</span>
-          <span className="relative">
-            <Mail className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              type="email"
-              required
-              value={email}
-              onValueChange={setEmail}
-              className="h-11 ps-10"
-              placeholder="you@example.com"
-              autoComplete="email"
-              aria-invalid={status === "error"}
-            />
-          </span>
-        </label>
+        <IdentityField
+          onChange={setUsername}
+          invalid={status === "error"}
+          disabled={status === "loading"}
+        />
 
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="flex items-center justify-between font-medium">
@@ -92,7 +82,7 @@ export function LoginForm() {
               required
               value={password}
               onValueChange={setPassword}
-              className="h-11 ps-10 pe-10"
+              className="h-12 rounded-xl ps-10 pe-10"
               autoComplete="current-password"
               aria-invalid={status === "error"}
             />
@@ -115,7 +105,7 @@ export function LoginForm() {
           type="submit"
           size="lg"
           disabled={status === "loading"}
-          className="mt-1 h-11 w-full cursor-pointer rounded-xl bg-gain text-white hover:bg-gain/90"
+          className="mt-1 h-12 w-full cursor-pointer rounded-xl bg-gain text-white hover:bg-gain/90"
         >
           {status === "loading" ? (
             <>

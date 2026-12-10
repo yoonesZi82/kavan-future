@@ -28,6 +28,7 @@ import {
   toAsciiDigits,
 } from "@workspace/ui/lib/jalali-date"
 import { cn } from "@workspace/ui/lib/utils"
+import { buildTransactionPayload } from "@/features/my-portfolio/transactions/build-transaction-payload"
 import { useCreateTransaction } from "@/features/my-portfolio/transactions/hooks"
 
 type CashKind = "deposit" | "withdraw"
@@ -100,12 +101,14 @@ export function CashTransactionDialog({
     }
 
     try {
-      await createTx.mutateAsync({
-        transaction_type: kind,
-        total_amount: amountValue,
-        transaction_date: isoDate,
-        ...(note.trim() ? { notes: note.trim() } : {}),
-      })
+      await createTx.mutateAsync(
+        buildTransactionPayload({
+          transaction_type: kind,
+          total_amount: amountValue,
+          transaction_date: isoDate,
+          notes: note.trim(),
+        })
+      )
       onOpenChange(false)
     } catch {
       // toast handled in useCreateTransaction.onError
@@ -189,7 +192,8 @@ export function CashTransactionDialog({
         <div className="flex w-full gap-2">
           <Button
             type="button"
-            className="flex-1 bg-amber-400 text-amber-950 hover:bg-amber-300"
+            size="lg"
+            className="h-11 flex-1 bg-amber-400 text-amber-950 hover:bg-amber-300"
             disabled={!canSubmit}
             onClick={() => void handleSubmit()}
           >
@@ -204,8 +208,9 @@ export function CashTransactionDialog({
           </Button>
           <Button
             type="button"
+            size="lg"
             variant="outline"
-            className="flex-1 border-gain/50 text-gain hover:bg-gain/10 hover:text-gain"
+            className="h-11 flex-1 border-gain/50 text-gain hover:bg-gain/10 hover:text-gain"
             disabled={submitting}
             onClick={() => onOpenChange(false)}
           >

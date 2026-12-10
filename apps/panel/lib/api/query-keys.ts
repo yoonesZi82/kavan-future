@@ -2,6 +2,9 @@ export const queryKeys = {
   auth: {
     all: ["auth"] as const,
     me: () => [...queryKeys.auth.all, "me"] as const,
+    tierAll: () => [...queryKeys.auth.all, "tier"] as const,
+    tier: (userId: string | number) =>
+      [...queryKeys.auth.all, "tier", userId] as const,
   },
   portfolio: {
     all: ["portfolio"] as const,

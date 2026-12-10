@@ -1,3 +1,7 @@
+/** HTTP 429 (e.g. register is limited to 5 requests/minute). */
+export const RATE_LIMIT_MESSAGE =
+  "تعداد درخواست‌ها بیش از حد مجاز است؛ یک دقیقه بعد دوباره تلاش کنید."
+
 export type ApiError = {
   status: number
   message: string
@@ -37,7 +41,9 @@ export function toApiError(error: unknown): ApiError {
       message?: string
     }
     const status = axiosErr.response?.status ?? 0
-    const fromBody = messageFromBody(axiosErr.response?.data)
+    // 429 always gets the friendly Persian copy (backend body is English).
+    const fromBody =
+      status === 429 ? RATE_LIMIT_MESSAGE : messageFromBody(axiosErr.response?.data)
     const fallbackByStatus =
       status >= 500
         ? "خطای داخلی سرور"
@@ -45,7 +51,9 @@ export function toApiError(error: unknown): ApiError {
           ? "منبع پیدا نشد"
           : status === 403
             ? "دسترسی مجاز نیست"
-            : status === 401
+            : status === 429
+              ? RATE_LIMIT_MESSAGE
+              : status === 401
               ? "نشست نامعتبر است"
               : status === 0
                 ? "ارتباط با سرور برقرار نشد"

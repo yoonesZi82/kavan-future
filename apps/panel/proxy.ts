@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { SESSION_FLAG_COOKIE } from "@/lib/auth/cookie-names"
+import { isAuthCheckEnabled } from "@/lib/env"
+import { SESSION_API_PREFIX } from "@/lib/api/session-endpoints"
 
-const AUTH_GATE_ENABLED = true
-
-const PUBLIC_PREFIXES = ["/auth/callback", "/api/auth/session"]
+const PUBLIC_PREFIXES = ["/auth/callback", SESSION_API_PREFIX]
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PREFIXES.some(
@@ -15,9 +15,10 @@ function isPublicPath(pathname: string): boolean {
 /**
  * Optimistic session gate. Not the sole security boundary —
  * API still requires Bearer + HttpOnly refresh.
+ * Controlled by IS_CHECK_AUTH in env.
  */
 export function proxy(request: NextRequest): NextResponse {
-  if (!AUTH_GATE_ENABLED) {
+  if (!isAuthCheckEnabled()) {
     return NextResponse.next()
   }
 

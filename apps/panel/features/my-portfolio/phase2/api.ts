@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client"
+import { API } from "@/lib/api/endpoints"
 
 export type Phase2Params = {
   period?: string
@@ -12,7 +13,7 @@ export type Phase2Params = {
 /** Response shape partially undocumented — keep loose. TODO(backend) */
 export async function getPortfolioPhase2(params: Phase2Params = {}) {
   const { data } = await apiClient.get<Record<string, unknown>>(
-    "/portfolio/phase2/",
+    API.portfolio.phase2,
     { params }
   )
   return data

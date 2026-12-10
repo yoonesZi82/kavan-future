@@ -6,9 +6,9 @@ import {
   pickAccess,
   pickRefresh,
 } from "@/lib/auth/django"
-import {
-  buildSetCookieHeaders,
-} from "@/lib/auth/session-cookies"
+import { buildSetCookieHeaders } from "@/lib/auth/session-cookies"
+import { API } from "@/lib/api/endpoints"
+import { authUserSchema, normalizeIranPhone } from "@/lib/api/schemas/auth"
 
 export async function OPTIONS(request: Request) {
   return optionsResponse(request)
@@ -28,12 +28,13 @@ export async function POST(request: Request) {
     )
   }
 
-  const identity =
-    (typeof body.email === "string" && body.email) ||
+  // Contract: `{ username, password }`. `email` is accepted from older callers.
+  const identity = normalizeIranPhone(
     (typeof body.username === "string" && body.username) ||
-    ""
-  const password =
-    typeof body.password === "string" ? body.password : ""
+      (typeof body.email === "string" && body.email) ||
+      ""
+  )
+  const password = typeof body.password === "string" ? body.password : ""
 
   if (!identity || !password) {
     return Response.json(
@@ -42,18 +43,15 @@ export async function POST(request: Request) {
     )
   }
 
-  // TODO(backend): confirm whether identity field is email or username
-  const payload: Record<string, string> = {
-    [AUTH_FIELD_MAP.login.password]: password,
-    email: identity,
-    username: identity,
+  const payload = {
+    [AUTH_FIELD_MAP.credentials.username]: identity,
+    [AUTH_FIELD_MAP.credentials.password]: password,
   }
-  payload[AUTH_FIELD_MAP.login.identity] = identity
 
   let status: number
   let data: Awaited<ReturnType<typeof djangoFetch>>["data"]
   try {
-    ;({ status, data } = await djangoFetch("/auth/login/", {
+    ;({ status, data } = await djangoFetch(API.auth.login, {
       method: "POST",
       body: JSON.stringify(payload),
     }))
@@ -84,14 +82,17 @@ export async function POST(request: Request) {
 
   if (!access) {
     return Response.json(
-      {
-        detail:
-          "پاسخ ورود فاقد access token است. فیلدها را با بک‌اند هماهنگ کنید.",
-      },
+      { detail: "پاسخ ورود فاقد access token است." },
       { status: 502, headers }
     )
   }
 
+  // Contract: `user { id, username, role }` — safeParse, never fail login on it.
+  const user = authUserSchema.safeParse(data.user)
+
   // Never return refresh to the browser JS
-  return Response.json({ access }, { status: 200, headers })
+  return Response.json(
+    user.success ? { access, user: user.data } : { access },
+    { status: 200, headers }
+  )
 }

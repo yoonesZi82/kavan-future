@@ -1,24 +1,26 @@
 import { apiClient } from "@/lib/api/client"
+import { API } from "@/lib/api/endpoints"
+import { parseResponse } from "@/lib/api/schemas/parse"
+import {
+  paymentRequestResponseSchema,
+  paymentVerifyResponseSchema,
+  type PlanId,
+} from "@/lib/api/schemas/payment"
 
-export type PlanId = "premium_1_month" | "premium_6_months"
+export type { PlanId }
 
 export async function requestPayment(plan_id: PlanId) {
-  const { data } = await apiClient.post<{
-    payment_url?: string
-    authority?: string
-    invoice_id?: string | number
-  }>("/payment/request/", { plan_id })
-  return data
+  const { data } = await apiClient.post<unknown>(API.payment.request, {
+    plan_id,
+  })
+  return parseResponse(paymentRequestResponseSchema, data, "POST payment/request")
 }
 
+/** Call exactly once, and only when the gateway returned Status=OK. */
 export async function verifyPayment(params: {
   Authority: string
   Status: string
 }) {
-  const { data } = await apiClient.get<{
-    message?: string
-    ref_id?: string
-    amount?: number
-  }>("/payment/verify/", { params })
-  return data
+  const { data } = await apiClient.get<unknown>(API.payment.verify, { params })
+  return parseResponse(paymentVerifyResponseSchema, data, "GET payment/verify")
 }

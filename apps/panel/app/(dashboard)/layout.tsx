@@ -5,6 +5,7 @@ import { AppSidebar } from "@/components/dashboard/sidebar/app-sidebar"
 import { MobileFloatingNav } from "@/components/dashboard/nav/mobile-floating-nav"
 import { PageTransition } from "@/components/dashboard/shell/page-transition"
 import { DashboardAuthShell } from "@/components/guards/dashboard-auth-shell"
+import { isAuthCheckEnabled } from "@/lib/env"
 
 export default function DashboardLayout({
   children,
@@ -12,7 +13,7 @@ export default function DashboardLayout({
   children: React.ReactNode
 }>) {
   return (
-    <DashboardAuthShell>
+    <DashboardAuthShell authGateEnabled={isAuthCheckEnabled()}>
       <SidebarProvider className="min-h-svh">
         {/* usePathname suspends under dynamic [id] routes — wrap for Cache Components */}
         <Suspense fallback={null}>

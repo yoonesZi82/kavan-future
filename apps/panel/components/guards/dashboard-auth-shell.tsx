@@ -3,11 +3,17 @@
 import type { ReactNode } from "react"
 import { RequireAuth } from "@/components/guards/RequireAuth"
 
-/** Match proxy: require login before rendering dashboard. */
-const AUTH_GATE_ENABLED = true
+type DashboardAuthShellProps = {
+  children: ReactNode
+  /** Mirror proxy IS_CHECK_AUTH — when false, skip client RequireAuth. */
+  authGateEnabled?: boolean
+}
 
-export function DashboardAuthShell({ children }: { children: ReactNode }) {
-  if (!AUTH_GATE_ENABLED) {
+export function DashboardAuthShell({
+  children,
+  authGateEnabled = false,
+}: DashboardAuthShellProps) {
+  if (!authGateEnabled) {
     return <>{children}</>
   }
   return <RequireAuth>{children}</RequireAuth>

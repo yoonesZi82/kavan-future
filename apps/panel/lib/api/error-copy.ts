@@ -1,4 +1,4 @@
-import { isApiError } from "@/lib/api/errors"
+import { isApiError, RATE_LIMIT_MESSAGE } from "@/lib/api/errors"
 
 export type FriendlyErrorCopy = {
   title: string
@@ -50,6 +50,12 @@ export function getFriendlyErrorCopy(error: unknown): FriendlyErrorCopy {
         description: "سطح اشتراک یا نقش شما برای این بخش کافی نیست.",
         hint: "از بخش اشتراک‌ها پلن مناسب را بررسی کنید.",
         statusLabel: "۴۰۳",
+      }
+    case 429:
+      return {
+        title: "درخواست‌ها بیش از حد مجاز",
+        description: RATE_LIMIT_MESSAGE,
+        statusLabel: "۴۲۹",
       }
     case 404:
       return {

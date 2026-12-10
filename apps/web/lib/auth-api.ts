@@ -1,25 +1,30 @@
 import { getApiBaseUrl, getPanelUrl } from "@/lib/env"
+import { API } from "@/lib/api/endpoints"
+import {
+  loginBodySchema,
+  loginResponseSchema,
+  normalizeIranPhone,
+  parseCredentials,
+} from "@/lib/auth-schemas"
 
 export type AuthApiError = {
   status: number
   message: string
 }
 
-type TokenPayload = {
-  access?: string
-  refresh?: string
-}
+/** HTTP 429 — register is limited to 5 requests/minute. */
+export const RATE_LIMIT_MESSAGE =
+  "تعداد درخواست‌ها بیش از حد مجاز است؛ یک دقیقه بعد دوباره تلاش کنید."
 
-function pickString(record: Record<string, unknown>, key: string): string | null {
-  const value = record[key]
-  return typeof value === "string" && value.trim() ? value : null
-}
+/** Panel BFF (same app family, different origin) — not the Django backend. */
+const PANEL_SEED_PATH = "/api/auth/session/seed"
 
 async function postApi<T>(
   path: string,
   body: Record<string, unknown>
 ): Promise<T> {
-  const url = `${getApiBaseUrl()}${path.startsWith("/") ? path : `/${path}`}`
+  // Base is host-only; `path` already starts with `/api/` (see lib/api/endpoints.ts).
+  const url = `${getApiBaseUrl()}${path}`
   let res: Response
   try {
     res = await fetch(url, {
@@ -47,9 +52,11 @@ async function postApi<T>(
     const record =
       data && typeof data === "object" ? (data as Record<string, unknown>) : {}
     const message =
-      (typeof record.error === "string" && record.error) ||
-      (typeof record.detail === "string" && record.detail) ||
-      "درخواست ناموفق بود."
+      res.status === 429
+        ? RATE_LIMIT_MESSAGE
+        : (typeof record.error === "string" && record.error) ||
+          (typeof record.detail === "string" && record.detail) ||
+          "درخواست ناموفق بود."
     const err: AuthApiError = { status: res.status, message }
     throw err
   }
@@ -60,7 +67,7 @@ async function postApi<T>(
 /** Set panel HttpOnly refresh + session flag after Django login. */
 async function seedPanelSession(refresh: string): Promise<void> {
   try {
-    await fetch(`${getPanelUrl()}/api/auth/session/seed`, {
+    await fetch(`${getPanelUrl()}${PANEL_SEED_PATH}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
@@ -71,73 +78,52 @@ async function seedPanelSession(refresh: string): Promise<void> {
   }
 }
 
-function parseTokens(data: unknown): { access: string; refresh: string | null } {
-  const record =
-    data && typeof data === "object" ? (data as Record<string, unknown>) : {}
-  const access = pickString(record, "access")
-  if (!access) {
+function validationError(message: string): AuthApiError {
+  return { status: 400, message }
+}
+
+/** Contract §3: request `{ username, password }` → `{ refresh, access, user }`. */
+export async function loginRequest(username: string, password: string) {
+  // TODO(backend): login is intentionally lenient (non-empty only) so legacy /
+  // superuser accounts whose username is neither an email nor a +98 phone can
+  // still sign in. Strict email/phone + min-6 rules apply to REGISTER only.
+  const body = loginBodySchema.safeParse({
+    username: normalizeIranPhone(username),
+    password,
+  })
+  if (!body.success) {
+    throw validationError(body.error.issues[0]?.message ?? "ورودی نامعتبر است.")
+  }
+
+  const data = await postApi<unknown>(API.auth.login, body.data)
+  const tokens = loginResponseSchema.safeParse(data)
+  if (!tokens.success) {
     const err: AuthApiError = {
       status: 502,
       message: "پاسخ ورود فاقد access token است.",
     }
     throw err
   }
-  return { access, refresh: pickString(record, "refresh") }
-}
 
-export async function loginRequest(email: string, password: string) {
-  const data = await postApi<TokenPayload>("/auth/login/", {
-    email,
-    username: email,
-    password,
-  })
-  const tokens = parseTokens(data)
-  if (tokens.refresh) {
-    await seedPanelSession(tokens.refresh)
+  if (tokens.data.refresh) {
+    await seedPanelSession(tokens.data.refresh)
   }
-  return { access: tokens.access }
+  return { access: tokens.data.access, user: tokens.data.user ?? null }
 }
 
+/**
+ * Contract §3: register returns `{ id, username, role }` and NO tokens,
+ * so we always log in right after (handled by the caller / here).
+ */
 export async function registerRequest(input: {
-  email: string
+  username: string
   password: string
-  name?: string
 }) {
-  const username =
-    input.email.includes("@") ? input.email.split("@")[0] : input.email
-  const data = await postApi<TokenPayload & { created?: boolean }>(
-    "/auth/register/",
-    {
-      email: input.email,
-      username,
-      password: input.password,
-      name: input.name ?? "",
-    }
-  )
+  const parsed = parseCredentials(input)
+  if (!parsed.ok) throw validationError(parsed.message)
 
-  const access = pickString(
-    data && typeof data === "object" ? (data as Record<string, unknown>) : {},
-    "access"
-  )
-  const refresh = pickString(
-    data && typeof data === "object" ? (data as Record<string, unknown>) : {},
-    "refresh"
-  )
-
-  if (access && refresh) {
-    await seedPanelSession(refresh)
-    return { access, created: true }
-  }
-
-  if (access) {
-    return { access, created: true }
-  }
-
-  // Register without tokens → login then continue
-  return loginRequest(input.email, input.password).then((result) => ({
-    ...result,
-    created: true,
-  }))
+  await postApi<unknown>(API.auth.register, parsed.data)
+  return loginRequest(parsed.data.username, parsed.data.password)
 }
 
 /** Redirect to panel callback with access in hash only (never refresh). */

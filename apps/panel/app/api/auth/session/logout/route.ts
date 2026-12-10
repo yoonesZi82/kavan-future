@@ -5,7 +5,7 @@ import {
   buildClearCookieHeaders,
   getRefreshCookie,
 } from "@/lib/auth/session-cookies"
-import { AUTH_FIELD_MAP } from "@/lib/auth/auth-fields"
+import { API } from "@/lib/api/endpoints"
 
 export async function OPTIONS(request: Request) {
   return optionsResponse(request)
@@ -19,11 +19,10 @@ export async function POST(request: Request) {
   const authHeader = request.headers.get("authorization")
 
   try {
-    await djangoFetch("/auth/logout/", {
+    // Contract §3: body `{}`. TODO(backend G6): how is the refresh token invalidated?
+    await djangoFetch(API.auth.logout, {
       method: "POST",
-      body: JSON.stringify(
-        refresh ? { [AUTH_FIELD_MAP.tokens.refresh]: refresh } : {}
-      ),
+      body: JSON.stringify({}),
       headers: {
         ...(authHeader ? { Authorization: authHeader } : {}),
         ...(refresh ? { Cookie: `${REFRESH_COOKIE}=${refresh}` } : {}),

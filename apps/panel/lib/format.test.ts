@@ -47,14 +47,16 @@ describe("colors", () => {
 
 describe("asset labels", () => {
   it("aliases both gold symbols", () => {
+    expect(getAssetLabel("GERAM18")).toBe("طلا ۱۸ عیار")
     expect(getAssetLabel("K18_XAU")).toBe("طلا ۱۸ عیار")
     expect(getAssetLabel("XAU_18K")).toBe("طلا ۱۸ عیار")
   })
 })
 
 describe("readSyncStatus", () => {
-  it("supports sync_2phase and phase2_sync", () => {
-    expect(readSyncStatus({ sync_2phase: true }).ok).toBe(true)
+  it("reads phase2_sync only (sync_2phase is obsolete)", () => {
+    expect(readSyncStatus({ phase2_sync: true }).ok).toBe(true)
     expect(readSyncStatus({ phase2_sync: false }).ok).toBe(false)
+    expect(readSyncStatus({ sync_2phase: true }).ok).toBe(false)
   })
 })

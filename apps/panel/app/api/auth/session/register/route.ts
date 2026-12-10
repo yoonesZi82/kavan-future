@@ -1,17 +1,17 @@
 import { AUTH_FIELD_MAP } from "@/lib/auth/auth-fields"
 import { corsHeaders, optionsResponse } from "@/lib/auth/cors"
-import {
-  djangoFetch,
-  errorPayload,
-  pickAccess,
-  pickRefresh,
-} from "@/lib/auth/django"
-import { buildSetCookieHeaders } from "@/lib/auth/session-cookies"
+import { djangoFetch, errorPayload } from "@/lib/auth/django"
+import { API } from "@/lib/api/endpoints"
+import { normalizeIranPhone } from "@/lib/api/schemas/auth"
 
 export async function OPTIONS(request: Request) {
   return optionsResponse(request)
 }
 
+/**
+ * Contract §3: register is rate limited (5/min → HTTP 429) and does NOT return
+ * tokens. The caller must log in afterwards (POST /api/auth/session/login).
+ */
 export async function POST(request: Request) {
   const headers = new Headers(corsHeaders(request))
   headers.set("Content-Type", "application/json")
@@ -26,32 +26,29 @@ export async function POST(request: Request) {
     )
   }
 
-  const email = typeof body.email === "string" ? body.email : ""
+  const username = normalizeIranPhone(
+    (typeof body.username === "string" && body.username) ||
+      (typeof body.email === "string" && body.email) ||
+      ""
+  )
   const password = typeof body.password === "string" ? body.password : ""
-  const name = typeof body.name === "string" ? body.name : ""
-  const username =
-    typeof body.username === "string" && body.username
-      ? body.username
-      : email
 
-  if (!email || !password) {
+  if (!username || !password) {
     return Response.json(
-      { detail: "ایمیل و رمز عبور الزامی است." },
+      { detail: "ایمیل/موبایل و رمز عبور الزامی است." },
       { status: 400, headers }
     )
   }
 
   const payload = {
-    [AUTH_FIELD_MAP.register.email]: email,
-    [AUTH_FIELD_MAP.register.username]: username,
-    [AUTH_FIELD_MAP.register.password]: password,
-    [AUTH_FIELD_MAP.register.name]: name,
+    [AUTH_FIELD_MAP.credentials.username]: username,
+    [AUTH_FIELD_MAP.credentials.password]: password,
   }
 
   let status: number
   let data: Awaited<ReturnType<typeof djangoFetch>>["data"]
   try {
-    ;({ status, data } = await djangoFetch("/auth/register/", {
+    ;({ status, data } = await djangoFetch(API.auth.register, {
       method: "POST",
       body: JSON.stringify(payload),
     }))
@@ -62,6 +59,16 @@ export async function POST(request: Request) {
     )
   }
 
+  if (status === 429) {
+    return Response.json(
+      {
+        detail:
+          "تعداد درخواست‌ها بیش از حد مجاز است؛ یک دقیقه بعد دوباره تلاش کنید.",
+      },
+      { status: 429, headers }
+    )
+  }
+
   if (status >= 400) {
     return Response.json(errorPayload(data, "ثبت‌نام ناموفق بود."), {
       status,
@@ -69,17 +76,6 @@ export async function POST(request: Request) {
     })
   }
 
-  // If register returns tokens, establish session like login
-  const access = pickAccess(data)
-  const refresh = pickRefresh(data)
-  if (refresh) {
-    for (const cookie of buildSetCookieHeaders(refresh)) {
-      headers.append("Set-Cookie", cookie)
-    }
-  }
-
-  return Response.json(
-    access ? { access, created: true } : { created: true, ...data },
-    { status: status === 201 ? 201 : 200, headers }
-  )
+  // 201 `{ id, username, role }` — no tokens; caller logs in next.
+  return Response.json({ created: true, ...data }, { status: 201, headers })
 }

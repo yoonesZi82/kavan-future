@@ -13,7 +13,10 @@ import {
 } from "@/features/my-portfolio/market-inputs/hooks"
 import { usePortfolioPhase1, unwrapPhase1 } from "@/features/my-portfolio/phase1/hooks"
 import { createTransaction } from "../api"
-import { buildTransactionPayload } from "../build-transaction-payload"
+import {
+  buildTransactionPayload,
+  SEND_CURRENCY_FIELDS,
+} from "../build-transaction-payload"
 import { updateTransaction } from "../update-transaction"
 import type { AssetCurrencyInput } from "../validation"
 import { validateCash, validatePrice } from "../validation"
@@ -122,6 +125,8 @@ export function TransactionModal({
     !!asset &&
     (quantity ?? 0) > 0 &&
     (price ?? 0) > 0 &&
+    // The rate sent with the trade must be the one shown to the user.
+    (!SEND_CURRENCY_FIELDS || usdRate != null) &&
     priceResult.ok &&
     cashResult.ok &&
     !submitting
@@ -133,13 +138,15 @@ export function TransactionModal({
     if (!canSubmit || price == null || quantity == null) return
     setSubmitting(true)
     setServerError(null)
+    // `asset` is the market-inputs key (never an alias-normalized label symbol);
+    // `usdRate` is the current_usd_irr_rate shown in the form — never computed.
     const payload = buildTransactionPayload({
       asset,
       transaction_type: transactionType,
       quantity,
       price_per_unit: price,
       currency_input: derivedCurrency,
-      usd_rate_at_transaction_date: usdRate ?? 0,
+      usd_rate_at_transaction_date: usdRate,
       transaction_date: date,
     })
     try {
@@ -147,15 +154,7 @@ export function TransactionModal({
         await updateTransaction(initialTransaction.id, payload)
         toast.success("تراکنش به‌روزرسانی شد.")
       } else {
-        const res = await createTransaction({
-          transaction_type: payload.transaction_type as "buy" | "sell",
-          asset: payload.asset,
-          quantity: payload.quantity,
-          price_per_unit: payload.price_per_unit,
-          currency_input: payload.currency_input,
-          usd_rate_at_transaction_date: payload.usd_rate_at_transaction_date,
-          transaction_date: payload.transaction_date,
-        })
+        const res = await createTransaction(payload)
         toast.success(
           typeof res.message === "string" ? res.message : "معامله ثبت شد."
         )

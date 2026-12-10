@@ -6,10 +6,15 @@ type AssetMeta = {
 }
 
 /**
- * Support BOTH holdings symbol (K18_XAU) and transaction form symbol (XAU_18K).
- * TODO(backend): confirm canonical symbol list + units.
+ * ONE alias map for LABEL lookup.
+ * Gold 18K appears as `GERAM18` (contract, transactions), `XAU_18K` (older txn
+ * form) and `K18_XAU` (older holdings). TODO(backend G2): confirm canonical.
+ *
+ * NEVER use these helpers to build an API payload: the symbol sent to the API
+ * must come from the keys of market-inputs (`current_prices` / `asset_currencies`).
  */
 const ASSET_MAP: Record<string, AssetMeta> = {
+  GERAM18: { label: "طلا ۱۸ عیار", unit: "گرم" },
   K18_XAU: { label: "طلا ۱۸ عیار", unit: "گرم" },
   XAU_18K: { label: "طلا ۱۸ عیار", unit: "گرم" },
   XAU: { label: "انس طلا", unit: "انس" as AssetUnit },
@@ -29,7 +34,12 @@ export function getAssetUnit(symbol: string | null | undefined): AssetUnit {
   return ASSET_MAP[symbol]?.unit ?? ""
 }
 
+const GOLD_18K_ALIASES = new Set(["GERAM18", "XAU_18K", "K18_XAU"])
+
+/**
+ * LABEL lookup only: collapses the gold-18K aliases to `GERAM18` so grouping /
+ * display code can compare them. Do NOT send its result to the API.
+ */
 export function normalizeGoldSymbol(symbol: string): string {
-  if (symbol === "K18_XAU" || symbol === "XAU_18K") return "XAU_18K"
-  return symbol
+  return GOLD_18K_ALIASES.has(symbol) ? "GERAM18" : symbol
 }

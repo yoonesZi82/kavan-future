@@ -1,22 +1,21 @@
-"use client"
+﻿"use client"
 
 import { useState } from "react"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
-import { Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react"
+import { Eye, EyeOff, Loader2, Lock } from "lucide-react"
+import { IdentityField } from "@/components/auth/identity-field"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { cn } from "@workspace/ui/lib/utils"
 import {
-  loginRequest,
   redirectToPanelWithAccess,
   registerRequest,
   type AuthApiError,
 } from "@/lib/auth-api"
 
 export function RegisterForm() {
-  const [name, setName] = useState("")
-  const [email, setEmail] = useState("")
+  const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle")
@@ -27,13 +26,8 @@ export function RegisterForm() {
     setStatus("loading")
     setErrorMessage(null)
     try {
-      const result = await registerRequest({ email, password, name })
-      if (result.access) {
-        redirectToPanelWithAccess(result.access, "/")
-        return
-      }
-      // Register without tokens → login then redirect
-      const { access } = await loginRequest(email, password)
+      // Register returns no tokens; registerRequest logs in right after.
+      const { access } = await registerRequest({ username, password })
       redirectToPanelWithAccess(access, "/")
     } catch (error) {
       const apiError = error as AuthApiError
@@ -63,38 +57,11 @@ export function RegisterForm() {
         onSubmit={handleSubmit}
         className="mt-8 flex flex-col gap-4"
       >
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">نام و نام خانوادگی</span>
-          <span className="relative">
-            <User className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              type="text"
-              required
-              value={name}
-              onValueChange={setName}
-              className="h-11 ps-10"
-              placeholder="مثلاً محمد رضایی"
-              autoComplete="name"
-            />
-          </span>
-        </label>
-
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">ایمیل</span>
-          <span className="relative">
-            <Mail className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              type="email"
-              required
-              value={email}
-              onValueChange={setEmail}
-              className="h-11 ps-10"
-              placeholder="you@example.com"
-              autoComplete="email"
-              aria-invalid={status === "error"}
-            />
-          </span>
-        </label>
+        <IdentityField
+          onChange={setUsername}
+          invalid={status === "error"}
+          disabled={status === "loading"}
+        />
 
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium">رمز عبور</span>
@@ -106,7 +73,7 @@ export function RegisterForm() {
               minLength={6}
               value={password}
               onValueChange={setPassword}
-              className="h-11 ps-10 pe-10"
+              className="h-12 rounded-xl ps-10 pe-10"
               placeholder="حداقل ۶ کاراکتر"
               autoComplete="new-password"
               aria-invalid={status === "error"}
@@ -134,7 +101,7 @@ export function RegisterForm() {
           type="submit"
           size="lg"
           disabled={status === "loading"}
-          className="h-11 w-full cursor-pointer rounded-xl bg-gain text-white hover:bg-gain/90"
+          className="h-12 w-full cursor-pointer rounded-xl bg-gain text-white hover:bg-gain/90"
         >
           {status === "loading" ? (
             <>

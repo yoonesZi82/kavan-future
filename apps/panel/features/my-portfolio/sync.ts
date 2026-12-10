@@ -1,6 +1,7 @@
 /**
- * POST transaction responses document both `phase2_sync` and `sync_2phase`.
- * Support both until backend confirms. TODO(backend): pick one name.
+ * POST /api/portfolio/transactions/ returns `phase2_sync` (contract decision;
+ * `sync_2phase` is obsolete). Its inner shape is UNKNOWN (G5) so it is
+ * interpreted loosely. TODO(backend G5)
  */
 export type SyncStatus = {
   ok: boolean
@@ -75,7 +76,7 @@ export function readSyncStatus(response: unknown): SyncStatus {
   }
 
   const record = response as Record<string, unknown>
-  const candidate = record.sync_2phase ?? record.phase2_sync
+  const candidate = record.phase2_sync
 
   const parsed = interpret(candidate)
   if (!parsed) {
