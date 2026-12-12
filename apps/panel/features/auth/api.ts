@@ -7,6 +7,7 @@ import {
   messageResponseSchema,
   type UpdateMeInput,
 } from "@/lib/api/schemas/auth"
+import { getAccessToken } from "@/lib/api/token-store"
 import { parseMeResponse } from "@/features/auth/parse-me"
 import type { AuthUser } from "@/features/auth/types"
 
@@ -47,9 +48,19 @@ export async function refreshSession(): Promise<{ access: string } | null> {
   }
 }
 
+/**
+ * POST /api/auth/logout/ is Bearer-protected. `sessionClient` has no auth
+ * interceptor, so forward the access token to the BFF explicitly (the route
+ * passes the `Authorization` header on to Django).
+ */
 export async function logoutSession(): Promise<void> {
   try {
-    await sessionClient.post(SESSION_API.logout, {})
+    const access = getAccessToken()
+    await sessionClient.post(
+      SESSION_API.logout,
+      {},
+      access ? { headers: { Authorization: `Bearer ${access}` } } : undefined
+    )
   } catch {
     // Always succeed locally
   }

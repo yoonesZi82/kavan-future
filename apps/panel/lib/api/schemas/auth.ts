@@ -42,6 +42,8 @@ export type UserRole = z.infer<typeof roleSchema>
 export const authUserSchema = z.looseObject({
   id: z.union([z.number(), z.string()]),
   username: z.string(),
+  first_name: z.string().optional(),
+  last_name: z.string().optional(),
   role: roleSchema.or(z.string()),
 })
 export type ApiAuthUser = z.infer<typeof authUserSchema>

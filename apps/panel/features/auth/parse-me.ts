@@ -5,7 +5,7 @@ export function isAdminRole(role: unknown): boolean {
 }
 
 /**
- * Contract §3: `/auth/me/` → `{ id, username, role }`.
+ * Contract §3: `/auth/me/` → `{ id, username, first_name, last_name, role }`.
  * `account_level` is NOT returned today (gap G1); read it if it ever appears.
  */
 export function parseMeResponse(data: unknown): AuthUser {
@@ -19,6 +19,10 @@ export function parseMeResponse(data: unknown): AuthUser {
   return {
     id: (record.id as string | number | undefined) ?? "",
     username: typeof record.username === "string" ? record.username : "",
+    firstName:
+      typeof record.first_name === "string" ? record.first_name.trim() : "",
+    lastName:
+      typeof record.last_name === "string" ? record.last_name.trim() : "",
     role,
     accountLevel,
     isAdmin: isAdminRole(role),

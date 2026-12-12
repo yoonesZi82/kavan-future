@@ -6,7 +6,7 @@ import { LoginForm } from "@/components/auth/login-form"
 export const metadata = createMetadata({
   title: "ورود به حساب کاربری",
   description:
-    "ورود به پنل تصمیم‌سازی مالی آگاه پرداز پارس — داشبورد، تحلیل بازار و هشدارهای هوشمند.",
+    "ورود به پنل تصمیم‌سازی مالی داده کاوان — داشبورد، تحلیل بازار و هشدارهای هوشمند.",
   path: "/login",
   noIndex: true,
 })

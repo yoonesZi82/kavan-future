@@ -8,15 +8,29 @@ import {
   TableRow,
 } from "@workspace/ui/components/table"
 import { cn } from "@workspace/ui/lib/utils"
-import type { Holding } from "../types"
+import { getAssetUnit } from "@/lib/asset-labels"
+import { formatPercent, formatQuantity, formatToman } from "@/lib/format"
+import type { HoldingRow } from "../view-model"
 
 type HoldingsTableProps = {
-  rows: readonly Holding[]
-  onEdit: (holding: Holding) => void
-  onSell: (holding: Holding) => void
+  rows: readonly HoldingRow[]
+  emptyMessage: string
+  onEdit: (asset: string) => void
+  onSell: (asset: string) => void
 }
 
-export function HoldingsTable({ rows, onEdit, onSell }: HoldingsTableProps) {
+function pnlTone(n: number): string {
+  if (n > 0) return "text-gain"
+  if (n < 0) return "text-loss"
+  return "text-muted-foreground"
+}
+
+export function HoldingsTable({
+  rows,
+  emptyMessage,
+  onEdit,
+  onSell,
+}: HoldingsTableProps) {
   return (
     <Table>
       <TableHeader>
@@ -38,22 +52,22 @@ export function HoldingsTable({ rows, onEdit, onSell }: HoldingsTableProps) {
               colSpan={8}
               className="h-24 text-center text-muted-foreground"
             >
-              دارایی‌ای یافت نشد
+              {emptyMessage}
             </TableCell>
           </TableRow>
         ) : (
           rows.map((row) => {
-            const isGain = row.pnlPercent >= 0
+            const h = row.holding
             return (
-              <TableRow key={row.id}>
+              <TableRow key={row.asset}>
                 <TableCell>
                   <span className="flex items-center gap-2">
                     <span
-                      className="flex size-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-background"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-background"
                       style={{ backgroundColor: row.accent }}
                       aria-hidden
                     >
-                      {row.symbol.slice(0, 2)}
+                      {row.glyph}
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate font-medium">
@@ -63,36 +77,38 @@ export function HoldingsTable({ rows, onEdit, onSell }: HoldingsTableProps) {
                         className="block text-[11px] text-muted-foreground"
                         dir="ltr"
                       >
-                        {row.symbol}
+                        {row.subLabel}
                       </span>
                     </span>
                   </span>
                 </TableCell>
-                <TableCell className="tabular-nums">{row.buyPrice}</TableCell>
-                <TableCell className="tabular-nums">{row.quantity}</TableCell>
-                <TableCell className="font-medium tabular-nums">
-                  {row.value}
+                <TableCell className="tabular-nums">
+                  {formatToman(h.average_cost)}
                 </TableCell>
                 <TableCell className="tabular-nums">
-                  {row.currentPrice}
+                  {formatQuantity(h.total_quantity, getAssetUnit(row.asset))}
+                </TableCell>
+                <TableCell className="font-medium tabular-nums">
+                  {formatToman(h.market_value_irr)}
+                </TableCell>
+                <TableCell className="tabular-nums">
+                  {formatToman(h.current_price)}
                 </TableCell>
                 <TableCell
                   className={cn(
                     "font-semibold tabular-nums",
-                    isGain ? "text-gain" : "text-loss"
+                    pnlTone(h.unrealized_pnl_irr)
                   )}
                 >
-                  {row.pnl}
+                  {formatToman(h.unrealized_pnl_irr)}
                 </TableCell>
                 <TableCell
                   className={cn(
                     "font-semibold tabular-nums",
-                    isGain ? "text-gain" : "text-loss"
+                    pnlTone(h.unrealized_pnl_percent)
                   )}
                 >
-                  {`${isGain ? "+" : ""}${row.pnlPercent.toLocaleString("fa-IR", {
-                    maximumFractionDigits: 1,
-                  })}٪`}
+                  <bdi dir="ltr">{formatPercent(h.unrealized_pnl_percent)}</bdi>
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1.5">
@@ -100,7 +116,7 @@ export function HoldingsTable({ rows, onEdit, onSell }: HoldingsTableProps) {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => onEdit(row)}
+                      onClick={() => onEdit(row.asset)}
                     >
                       ویرایش
                     </Button>
@@ -109,7 +125,7 @@ export function HoldingsTable({ rows, onEdit, onSell }: HoldingsTableProps) {
                       variant="outline"
                       size="sm"
                       className="border-loss/40 text-loss hover:bg-loss/10 hover:text-loss"
-                      onClick={() => onSell(row)}
+                      onClick={() => onSell(row.asset)}
                     >
                       فروش
                     </Button>

@@ -12,6 +12,8 @@ import {
 } from "@workspace/ui/components/popover"
 import { cn } from "@workspace/ui/lib/utils"
 import { navItems, type NavItem } from "@/components/dashboard/nav/nav-items"
+import { useAuth } from "@/features/auth/AuthProvider"
+import { getUserInitials } from "@/features/auth/user-display"
 
 const DOCK_SIZE = 3
 const DOCK_STORAGE_KEY = "panel:mobile-dock"
@@ -90,6 +92,8 @@ function DockItem({ item, isActive }: { item: NavItem; isActive: boolean }) {
 
 export function MobileFloatingNav() {
   const pathname = usePathname()
+  const { user } = useAuth()
+  const initials = user ? getUserInitials(user) : "؟"
   const router = useRouter()
   const [dock, setDock] = useState<string[]>(DEFAULT_DOCK)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -166,7 +170,7 @@ export function MobileFloatingNav() {
             className="ms-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-foreground"
             aria-hidden
           >
-            م‌ر
+            {initials}
           </div>
         </motion.nav>
 

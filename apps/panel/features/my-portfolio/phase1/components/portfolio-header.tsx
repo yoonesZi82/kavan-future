@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Info, RefreshCw } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -18,6 +18,8 @@ type PortfolioHeaderProps = {
   usdtAsOfDate?: string
   onRefresh: () => Promise<unknown>
   refreshing?: boolean
+  /** Rendered between the title row and the live-price ticker. */
+  aboveTicker?: ReactNode
 }
 
 export function PortfolioHeader({
@@ -26,6 +28,7 @@ export function PortfolioHeader({
   usdtAsOfDate,
   onRefresh,
   refreshing,
+  aboveTicker,
 }: PortfolioHeaderProps) {
   const [, setTick] = useState(0)
 
@@ -82,6 +85,7 @@ export function PortfolioHeader({
           </Button>
         </div>
       </div>
+      {aboveTicker}
       <MarketTicker />
     </div>
   )

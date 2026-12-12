@@ -40,11 +40,36 @@ export const credentialsSchema = z.object({
 
 export type Credentials = z.infer<typeof credentialsSchema>
 
+export const firstNameSchema = z.string().trim().min(1, "نام الزامی است.")
+export const lastNameSchema = z
+  .string()
+  .trim()
+  .min(1, "نام خانوادگی الزامی است.")
+
+/** Register-only profile fields. */
+export const registerNamesSchema = z.object({
+  first_name: firstNameSchema,
+  last_name: lastNameSchema,
+})
+
 /** Lenient login body (see TODO in auth-api.ts). */
 export const loginBodySchema = z.object({
   username: z.string().trim().min(1, "ایمیل یا شماره موبایل الزامی است."),
   password: z.string().min(1, "رمز عبور الزامی است."),
 })
+
+/** Login form (react-hook-form). Same lenient rules as `loginBodySchema`. */
+export const loginFormSchema = loginBodySchema
+export type LoginFormValues = z.input<typeof loginFormSchema>
+
+/** Register form (react-hook-form): strict username + min-6 password. */
+export const registerFormSchema = z.object({
+  first_name: firstNameSchema,
+  last_name: lastNameSchema,
+  username: usernameSchema,
+  password: passwordSchema,
+})
+export type RegisterFormValues = z.input<typeof registerFormSchema>
 
 /** Validate + normalize; returns a Persian error message or the clean body. */
 export function parseCredentials(input: {

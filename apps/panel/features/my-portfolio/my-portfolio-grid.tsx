@@ -3,45 +3,67 @@
 import { Suspense, useEffect, useMemo, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { Button } from "@workspace/ui/components/button"
+import { Card } from "@workspace/ui/components/card"
 import { QueryErrorState } from "@/components/feedback/query-error-state"
 import { toApiError } from "@/lib/api/errors"
 import { queryKeys } from "@/lib/api/query-keys"
-import { formatJalaliDate } from "@/lib/format"
+import { formatJalaliDate, formatToman } from "@/lib/format"
 import { PortfolioHeader } from "@/features/my-portfolio/phase1/components/portfolio-header"
-import { KpiCards } from "@/features/my-portfolio/phase1/components/kpi-cards"
-import { HoldingsTable } from "@/features/my-portfolio/phase1/components/holdings-table"
-import { AdminDebugPanel } from "@/features/my-portfolio/phase1/components/admin-debug-panel"
 import { AlertsBox } from "@/features/my-portfolio/phase2/components/alerts-box"
 import { PeriodCurrencyControls } from "@/features/my-portfolio/phase2/components/period-currency-controls"
 import { MonthlyComparisonCard } from "@/features/my-portfolio/phase2/components/monthly-comparison-card"
 import { StatisticsCards } from "@/features/my-portfolio/phase2/components/statistics-cards"
 import {
   LazyAllocationAreaChart,
-  LazyAllocationDonut,
   LazyTwrChart,
-  LazyValueChart,
 } from "@/features/my-portfolio/phase2/components/lazy-charts"
 import { getPortfolioPhase2 } from "@/features/my-portfolio/phase2/api"
 import type { TwrMarker } from "@/features/my-portfolio/phase2/types"
-import { TwrAnalysisCard } from "@/features/my-portfolio/phase3/components/twr-analysis-card"
-import { SignalsPanel } from "@/features/my-portfolio/phase3/components/signals-panel"
 import { ComparisonPanel } from "@/features/my-portfolio/phase3/components/comparison-panel"
 import { RealUsdReturnsTable } from "@/features/my-portfolio/phase3/components/real-usd-returns-table"
 import { normalizeTwrOverlays } from "@/features/my-portfolio/phase3/overlays"
 import { getPortfolioPhase3 } from "@/features/my-portfolio/phase3/api"
+import { AdminDebugPanel } from "@/features/my-portfolio/phase1/components/admin-debug-panel"
 import { DailyChangeCards } from "@/features/my-portfolio/phase4/components/daily-change-cards"
-import { TransactionsTable } from "@/features/my-portfolio/transactions/components/transactions-table"
+import { resolveDailyChange } from "@/features/my-portfolio/phase4/resolve-daily-change"
+import { TransactionsListSection } from "@/features/my-portfolio/transactions/components/transactions-list-section"
 import {
   AddTransactionModal,
   EditTransactionModal,
   SellTransactionModal,
 } from "@/features/my-portfolio/transactions/components/transaction-modal"
 import { TradeImpactModal } from "@/features/my-portfolio/trade-impact/components/trade-impact-modal"
+import { AssetAllocationCard } from "./components/asset-allocation-card"
+import { AssetTradesDialog } from "./components/asset-trades-dialog"
+import { HoldingsCard } from "./components/holdings-card"
+import { MoversPanel } from "./components/movers-panel"
+import { PerformanceAnalysis } from "./components/performance-analysis"
+import { PerformanceChart } from "./components/performance-chart"
+import { PortfolioKpiCards } from "./components/portfolio-kpi-cards"
+import { PortfolioStatusCard } from "./components/portfolio-status-card"
 import type { Phase1Holding } from "./phase1/types"
 import type { PortfolioTransaction } from "./transactions/types"
 import type { AvailableAsset } from "./phase3/types"
 import { useMyPortfolio } from "./use-my-portfolio"
+import {
+  allocationSlices,
+  computeTotals,
+  holdingsStatus,
+  topMovers,
+} from "./view-model"
+
+function Skeleton({ className }: { className: string }) {
+  return <div className={`animate-pulse rounded-xl bg-muted ${className}`} />
+}
+
+/** Shown in place of a card when the live (phase 1) request failed. */
+function UnavailableCard({ title }: { title: string }) {
+  return (
+    <Card className="flex h-full min-h-32 items-center justify-center p-4 ring-inset">
+      <p className="text-xs text-muted-foreground">{title} در دسترس نیست</p>
+    </Card>
+  )
+}
 
 function MyPortfolioGridInner() {
   const {
@@ -62,18 +84,52 @@ function MyPortfolioGridInner() {
   const queryClient = useQueryClient()
 
   const [addOpen, setAddOpen] = useState(false)
+  const [addAsset, setAddAsset] = useState<string | undefined>()
   const [sellAsset, setSellAsset] = useState<string | null>(null)
+  const [manageAsset, setManageAsset] = useState<string | null>(null)
   const [editTx, setEditTx] = useState<PortfolioTransaction | null>(null)
   const [impactId, setImpactId] = useState<string | number | null>(
     url.transactionId ?? null
   )
   const [refreshing, setRefreshing] = useState(false)
 
-  const holdings = (live.data.holdings ?? []) as Phase1Holding[]
-  const phase2Tx = useMemo(() => {
-    const raw = history.data.transactions
-    return Array.isArray(raw) ? (raw as PortfolioTransaction[]) : []
-  }, [history.data.transactions])
+  const holdings = useMemo(
+    () => (live.data.holdings ?? []) as Phase1Holding[],
+    [live.data.holdings]
+  )
+
+  const totals = useMemo(
+    () => computeTotals(live.data, holdings),
+    [live.data, holdings]
+  )
+  const slices = useMemo(
+    () =>
+      allocationSlices(
+        holdings,
+        typeof live.data.cash_irr === "number" ? live.data.cash_irr : undefined
+      ),
+    [holdings, live.data.cash_irr]
+  )
+  const status = useMemo(() => holdingsStatus(holdings), [holdings])
+  const movers = useMemo(() => topMovers(holdings), [holdings])
+
+  const dailyChange = resolveDailyChange({
+    current: daily.data?.portfolio?.current_value_usd,
+    yesterday: daily.data?.portfolio?.yesterday_value_usd,
+    changePercent: daily.data?.portfolio?.change_percent,
+  })
+
+  const valueSeries = useMemo(() => {
+    const chart = history.data.value_chart
+    const currency: "USD" | "IRR" | null =
+      chart?.currency === "IRR"
+        ? "IRR"
+        : chart?.currency === "USD"
+          ? "USD"
+          : null
+    if (!currency || !chart?.series?.length) return null
+    return { currency, values: chart.series.map((p) => p.value) }
+  }, [history.data.value_chart])
 
   const availableAssets = useMemo(() => {
     const raw = analysis.data.available_assets
@@ -92,8 +148,8 @@ function MyPortfolioGridInner() {
 
   useEffect(() => {
     if (!analysisQuery.isError) return
-    const status = toApiError(analysisQuery.error).status
-    if (status === 400 && url.comparisonAsset !== "USDT") {
+    const apiStatus = toApiError(analysisQuery.error).status
+    if (apiStatus === 400 && url.comparisonAsset !== "USDT") {
       toast.error("دارایی مقایسه نامعتبر است؛ بازگشت به تتر.")
       patchUrl({ comparisonAsset: "USDT" })
     }
@@ -122,9 +178,18 @@ function MyPortfolioGridInner() {
         analysisQuery.refetch(),
         dailyQuery.refetch(),
       ])
+    } catch (error) {
+      // The API client rejects with a plain object, which Next's overlay
+      // renders as "[object Object]" when left unhandled.
+      toast.error(toApiError(error).message)
     } finally {
       setRefreshing(false)
     }
+  }
+
+  function openAdd(asset?: string) {
+    setAddAsset(asset)
+    setAddOpen(true)
   }
 
   function openImpact(id: string | number) {
@@ -136,6 +201,9 @@ function MyPortfolioGridInner() {
     setImpactId(null)
     patchUrl({ transactionId: undefined })
   }
+
+  const liveLoading = liveQuery.isLoading
+  const liveFailed = liveQuery.isError
 
   return (
     <div className="space-y-6">
@@ -155,79 +223,22 @@ function MyPortfolioGridInner() {
         }
         onRefresh={handleRefresh}
         refreshing={refreshing}
-      />
-
-      {asOf ? (
-        <p className="text-xs text-muted-foreground">
-          تاریخ داده: {formatJalaliDate(asOf)}
-        </p>
-      ) : null}
-
-      <PeriodCurrencyControls
-        period={url.period}
-        currency={url.currency}
-        startDate={url.startDate}
-        endDate={url.endDate}
-        onPeriodChange={(period) => patchUrl({ period })}
-        onCurrencyChange={(currency) => patchUrl({ currency })}
-        onCustomDatesChange={(startDate, endDate) =>
-          patchUrl({ startDate, endDate, period: "CUSTOM" })
+        aboveTicker={
+          <TransactionsListSection
+            onRowClick={(id) => openImpact(id)}
+            onEdit={(tx) => setEditTx(tx)}
+          />
         }
       />
 
-      <div className="flex justify-end">
-        <Button type="button" onClick={() => setAddOpen(true)}>
-          ثبت معامله
-        </Button>
-      </div>
-
-      {dailyQuery.isLoading ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="h-28 animate-pulse rounded-xl bg-muted" />
-          <div className="h-28 animate-pulse rounded-xl bg-muted" />
-        </div>
-      ) : dailyQuery.isError ? (
-        <QueryErrorState
-          error={dailyQuery.error}
-          titleOverride="تغییرات روزانه در دسترس نیست"
-          isRetrying={dailyQuery.isFetching}
-          onRetry={() => void dailyQuery.refetch()}
-        />
-      ) : (
-        <DailyChangeCards data={daily.data} />
-      )}
-
-      {historyQuery.isError ? (
-        <QueryErrorState
-          error={historyQuery.error}
-          titleOverride="تحلیل تاریخی در دسترس نیست"
-          isRetrying={historyQuery.isFetching}
-          onRetry={() => void historyQuery.refetch()}
-        />
-      ) : (
-        <AlertsBox alerts={history.data.alerts} />
-      )}
-
-      {analysisQuery.isLoading ? (
-        <div className="h-24 animate-pulse rounded-xl bg-muted" />
-      ) : analysisQuery.isError ? (
-        <QueryErrorState
-          error={analysisQuery.error}
-          titleOverride="تحلیل پیشرفته در دسترس نیست"
-          isRetrying={analysisQuery.isFetching}
-          onRetry={() => void analysisQuery.refetch()}
-        />
-      ) : (
-        <SignalsPanel signals={analysis.data.signals} />
-      )}
-
-      {liveQuery.isLoading ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      {/* ── ردیف ۱: کارت‌های KPI ─────────────────────────────── */}
+      {liveLoading ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />
+            <Skeleton key={i} className="h-28" />
           ))}
         </div>
-      ) : liveQuery.isError ? (
+      ) : liveFailed ? (
         <QueryErrorState
           error={liveQuery.error}
           titleOverride="نتوانستیم وضعیت زنده سبد را بارگذاری کنیم"
@@ -235,133 +246,188 @@ function MyPortfolioGridInner() {
           onRetry={() => void liveQuery.refetch()}
         />
       ) : (
-        <KpiCards
-          totalValueIrr={
-            typeof live.data.total_value_irr === "number"
-              ? live.data.total_value_irr
-              : undefined
-          }
+        <PortfolioKpiCards
+          totals={totals}
           totalValueUsd={
             typeof live.data.total_value_usd === "number"
               ? live.data.total_value_usd
-              : undefined
+              : null
           }
-          cashIrr={
-            typeof live.data.cash_irr === "number"
-              ? live.data.cash_irr
-              : undefined
-          }
-          cashUsd={
-            typeof live.data.cash_usd === "number" ? live.data.cash_usd : null
-          }
-          realizedPnl={
-            typeof live.data.total_realized_pnl_irr === "number"
-              ? live.data.total_realized_pnl_irr
-              : undefined
-          }
-          unrealizedPnl={
-            typeof live.data.total_unrealized_pnl_irr === "number"
-              ? live.data.total_unrealized_pnl_irr
-              : undefined
-          }
-          usdIrrRateUsed={
-            typeof live.data.usd_irr_rate_used === "number"
-              ? live.data.usd_irr_rate_used
-              : undefined
-          }
-          currency={url.currency}
-          onCurrencyChange={(currency) => patchUrl({ currency })}
-          snapshotDateLabel={
-            history.data.latest_snapshot?.date
-              ? `اسنپ‌شات: ${formatJalaliDate(history.data.latest_snapshot.date)}`
-              : undefined
-          }
+          dailyChangePercent={dailyChange.changePercent}
+          valueSeries={valueSeries}
         />
       )}
 
-      {!analysisQuery.isError && !analysisQuery.isLoading ? (
-        <TwrAnalysisCard analysis={analysis.data.twr_analysis} />
-      ) : null}
-
-      {!historyQuery.isError ? (
-        <>
-          {historyQuery.isLoading ? (
-            <div className="h-80 animate-pulse rounded-xl bg-muted" />
+      {/* ── ردیف ۲: دارایی‌ها + تخصیص/خلاصه ─────────────────── */}
+      <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+        <HoldingsCard
+          holdings={holdings}
+          query={{
+            isLoading: liveLoading,
+            isError: liveFailed,
+            error: liveQuery.error,
+            isFetching: liveQuery.isFetching,
+            onRetry: () => void liveQuery.refetch(),
+          }}
+          onAdd={openAdd}
+          onSell={setSellAsset}
+          onEdit={setManageAsset}
+        />
+        <div className="flex min-h-0 flex-col gap-4">
+          {liveLoading ? (
+            <>
+              <Skeleton className="h-56" />
+              <Skeleton className="h-44" />
+            </>
+          ) : liveFailed ? (
+            <>
+              <UnavailableCard title="تخصیص دارایی" />
+              <UnavailableCard title="خلاصه وضعیت" />
+            </>
           ) : (
-            <LazyTwrChart
-              chart={history.data.twr_chart}
-              daysCount={history.data.history?.days_count}
-              overlays={overlays}
-              onMarkerClick={(id, marker: TwrMarker) => {
-                if (id != null) openImpact(id)
-                else if (marker.transaction_id != null)
-                  openImpact(marker.transaction_id)
-              }}
-            />
+            <>
+              <div className="shrink-0">
+                <AssetAllocationCard slices={slices} />
+              </div>
+              <div className="min-h-0 flex-1">
+                <PortfolioStatusCard status={status} />
+              </div>
+            </>
           )}
+        </div>
+      </div>
 
-          <ComparisonPanel
-            comparison={
-              analysisQuery.isError ? undefined : analysis.data.comparison
-            }
-            availableAssets={availableAssets}
-            comparisonAsset={url.comparisonAsset}
-            onComparisonAssetChange={(symbol) =>
-              patchUrl({ comparisonAsset: symbol })
-            }
-            isError={
-              analysisQuery.isError &&
-              toApiError(analysisQuery.error).status !== 400
-            }
-            error={analysisQuery.error}
-            isFetching={analysisQuery.isFetching}
-            onRetry={() => void analysisQuery.refetch()}
-            disabled={comparisonDisabled}
-          />
+      {/* ── ردیف ۳: عملکرد + تحلیل + بیشترین تغییرات ──────────── */}
+      <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_minmax(0,3fr)]">
+        <PerformanceChart
+          chart={history.data.value_chart}
+          period={url.period}
+          currency={url.currency}
+          onPeriodChange={(period) => patchUrl({ period })}
+          onCurrencyChange={(currency) => patchUrl({ currency })}
+          isLoading={historyQuery.isLoading}
+          isFetching={historyQuery.isFetching}
+          error={historyQuery.isError ? historyQuery.error : null}
+          onRetry={() => void historyQuery.refetch()}
+        />
+        <PerformanceAnalysis
+          data={analysis.data}
+          isLoading={analysisQuery.isLoading}
+          isFetching={analysisQuery.isFetching}
+          error={analysisQuery.isError ? analysisQuery.error : null}
+          onRetry={() => void analysisQuery.refetch()}
+        />
+        {liveLoading ? (
+          <Skeleton className="h-64" />
+        ) : liveFailed ? (
+          <UnavailableCard title="بیشترین تغییرات" />
+        ) : (
+          <MoversPanel losers={movers.losers} gainers={movers.gainers} />
+        )}
+      </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <div className="space-y-4 lg:col-span-2">
-              <LazyValueChart chart={history.data.value_chart} />
-              <LazyAllocationAreaChart
-                evolutionByDate={
-                  history.data.holdings_evolution?.evolution_by_date
-                }
-              />
-            </div>
-            <LazyAllocationDonut
-              breakdown={history.data.latest_snapshot?.holdings_breakdown}
-            />
+      {/* ── جزئیات بیشتر از API (بدون تغییر نسبت به قبل) ──────── */}
+      <section className="space-y-4" aria-label="جزئیات تکمیلی">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold">جزئیات تکمیلی</h2>
+            {asOf ? (
+              <p className="text-xs text-muted-foreground">
+                تاریخ داده: {formatJalaliDate(asOf)}
+              </p>
+            ) : null}
           </div>
+          {typeof live.data.cash_irr === "number" ? (
+            <p className="text-xs text-muted-foreground">
+              نقدینگی:{" "}
+              <span className="font-semibold tabular-nums text-foreground">
+                {formatToman(live.data.cash_irr)} تومان
+              </span>
+            </p>
+          ) : null}
+        </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <StatisticsCards statistics={history.data.statistics} />
-            <MonthlyComparisonCard data={history.data.monthly_comparison} />
+        <PeriodCurrencyControls
+          period={url.period}
+          currency={url.currency}
+          startDate={url.startDate}
+          endDate={url.endDate}
+          onPeriodChange={(period) => patchUrl({ period })}
+          onCurrencyChange={(currency) => patchUrl({ currency })}
+          onCustomDatesChange={(startDate, endDate) =>
+            patchUrl({ startDate, endDate, period: "CUSTOM" })
+          }
+        />
+
+        {dailyQuery.isLoading ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
           </div>
-        </>
-      ) : null}
-
-      {!analysisQuery.isError ? (
-        <RealUsdReturnsTable data={analysis.data.real_usd_returns} />
-      ) : null}
-
-      <section className="space-y-3">
-        <h2 className="text-base font-semibold">دارایی‌ها</h2>
-        {!liveQuery.isError ? (
-          <HoldingsTable
-            holdings={holdings}
-            onSell={(h) => setSellAsset(h.asset)}
+        ) : dailyQuery.isError ? (
+          <QueryErrorState
+            error={dailyQuery.error}
+            titleOverride="تغییرات روزانه در دسترس نیست"
+            isRetrying={dailyQuery.isFetching}
+            onRetry={() => void dailyQuery.refetch()}
           />
-        ) : null}
-      </section>
+        ) : (
+          <DailyChangeCards data={daily.data} />
+        )}
 
-      <section className="space-y-3">
-        <h2 className="text-base font-semibold">تاریخچه معاملات</h2>
         {!historyQuery.isError ? (
-          <TransactionsTable
-            rows={phase2Tx}
-            onRowClick={(id) => openImpact(id)}
-            onEdit={(tx) => setEditTx(tx)}
-          />
+          <>
+            <AlertsBox alerts={history.data.alerts} />
+
+            {historyQuery.isLoading ? (
+              <Skeleton className="h-80" />
+            ) : (
+              <LazyTwrChart
+                chart={history.data.twr_chart}
+                daysCount={history.data.history?.days_count}
+                overlays={overlays}
+                onMarkerClick={(id, marker: TwrMarker) => {
+                  if (id != null) openImpact(id)
+                  else if (marker.transaction_id != null)
+                    openImpact(marker.transaction_id)
+                }}
+              />
+            )}
+
+            <ComparisonPanel
+              comparison={
+                analysisQuery.isError ? undefined : analysis.data.comparison
+              }
+              availableAssets={availableAssets}
+              comparisonAsset={url.comparisonAsset}
+              onComparisonAssetChange={(symbol) =>
+                patchUrl({ comparisonAsset: symbol })
+              }
+              isError={
+                analysisQuery.isError &&
+                toApiError(analysisQuery.error).status !== 400
+              }
+              error={analysisQuery.error}
+              isFetching={analysisQuery.isFetching}
+              onRetry={() => void analysisQuery.refetch()}
+              disabled={comparisonDisabled}
+            />
+
+            <LazyAllocationAreaChart
+              evolutionByDate={
+                history.data.holdings_evolution?.evolution_by_date
+              }
+            />
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <StatisticsCards statistics={history.data.statistics} />
+              <MonthlyComparisonCard data={history.data.monthly_comparison} />
+            </div>
+          </>
+        ) : null}
+
+        {!analysisQuery.isError ? (
+          <RealUsdReturnsTable data={analysis.data.real_usd_returns} />
         ) : null}
       </section>
 
@@ -377,13 +443,24 @@ function MyPortfolioGridInner() {
         }}
       />
 
-      <AddTransactionModal open={addOpen} onOpenChange={setAddOpen} />
+      <AddTransactionModal
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        initialAsset={addAsset}
+      />
       <SellTransactionModal
         open={sellAsset != null}
         onOpenChange={(o) => {
           if (!o) setSellAsset(null)
         }}
         initialAsset={sellAsset ?? undefined}
+      />
+      <AssetTradesDialog
+        asset={manageAsset}
+        onOpenChange={(o) => {
+          if (!o) setManageAsset(null)
+        }}
+        onEdit={setEditTx}
       />
       <EditTransactionModal
         open={editTx != null}
@@ -408,8 +485,8 @@ export function MyPortfolioGrid() {
     <Suspense
       fallback={
         <div className="space-y-4">
-          <div className="h-20 animate-pulse rounded-xl bg-muted" />
-          <div className="h-40 animate-pulse rounded-xl bg-muted" />
+          <Skeleton className="h-20" />
+          <Skeleton className="h-40" />
         </div>
       }
     >

@@ -104,8 +104,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (bootstrapped.current) return
     bootstrapped.current = true
 
-    let cancelled = false
-
+    // NOTE: no `cancelled` flag on purpose. In React Strict Mode (dev) the
+    // effect cleanup runs right after the first mount while `bootstrapped`
+    // blocks the second run, so a cancelled flag would leave `status` stuck
+    // on "loading" forever. Provider state updates after unmount are harmless.
     ;(async () => {
       try {
         let access = getAccessToken()
@@ -117,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         access = access ?? getAccessToken()
         if (!access) {
-          if (!cancelled && !getAccessToken()) {
+          if (!getAccessToken()) {
             setUser(null)
             setStatus("unauthenticated")
           }
@@ -128,16 +130,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Do not wipe a token that /auth/callback just established
         if (getAccessToken()) return
         clearAccessToken()
-        if (!cancelled) {
-          setUser(null)
-          setStatus("unauthenticated")
-        }
+        setUser(null)
+        setStatus("unauthenticated")
       }
     })()
-
-    return () => {
-      cancelled = true
-    }
   }, [loadMe])
 
   const hasTier = useCallback(

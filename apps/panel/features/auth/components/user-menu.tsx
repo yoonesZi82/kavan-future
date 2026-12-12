@@ -4,6 +4,8 @@ import { useState } from "react"
 import { LogOut, Settings, User } from "lucide-react"
 import { useAuth } from "@/features/auth/AuthProvider"
 import { AccountDialog } from "@/features/auth/components/account-dialog"
+import { LogoutConfirmDialog } from "@/features/auth/components/logout-confirm-dialog"
+import { getUserDisplayName } from "@/features/auth/user-display"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import type { SubscriptionTier } from "@/features/auth/types"
@@ -21,12 +23,13 @@ const TIER_LABEL: Record<SubscriptionTier, string> = {
 }
 
 export function UserMenu() {
-  const { user, status, tier, logout } = useAuth()
+  const { user, status, tier } = useAuth()
   const [accountOpen, setAccountOpen] = useState(false)
+  const [logoutOpen, setLogoutOpen] = useState(false)
 
   if (status !== "authenticated" || !user) return null
 
-  const display = user.username || "کاربر"
+  const display = getUserDisplayName(user)
   const knownTier: SubscriptionTier | null =
     tier === "unknown" || tier === "loading" ? null : tier
 
@@ -69,11 +72,12 @@ export function UserMenu() {
         variant="ghost"
         size="icon"
         aria-label="خروج"
-        onClick={() => void logout()}
+        onClick={() => setLogoutOpen(true)}
       >
         <LogOut className="size-4" />
       </Button>
       <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} />
+      <LogoutConfirmDialog open={logoutOpen} onOpenChange={setLogoutOpen} />
     </div>
   )
 }

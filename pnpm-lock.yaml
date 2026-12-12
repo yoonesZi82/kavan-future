@@ -187,6 +187,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@hookform/resolvers':
+        specifier: ^7.0.10
+        version: 7.0.10(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.89.0(@types/react@19.2.15)(react@19.2.4))(zod@4.4.3)
       '@workspace/chart':
         specifier: workspace:*
         version: link:../../packages/chart
@@ -214,6 +217,9 @@ importers:
       react-dom:
         specifier: 19.2.4
         version: 19.2.4(react@19.2.4)
+      react-hook-form:
+        specifier: ^7.89.0
+        version: 7.89.0(@types/react@19.2.15)(react@19.2.4)
       zod:
         specifier: ^4.4.3
         version: 4.4.3

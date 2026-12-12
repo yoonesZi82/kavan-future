@@ -5,6 +5,7 @@ import {
   loginResponseSchema,
   normalizeIranPhone,
   parseCredentials,
+  registerNamesSchema,
 } from "@/lib/auth-schemas"
 
 export type AuthApiError = {
@@ -116,13 +117,24 @@ export async function loginRequest(username: string, password: string) {
  * so we always log in right after (handled by the caller / here).
  */
 export async function registerRequest(input: {
+  firstName: string
+  lastName: string
   username: string
   password: string
 }) {
+  const names = registerNamesSchema.safeParse({
+    first_name: input.firstName,
+    last_name: input.lastName,
+  })
+  if (!names.success) {
+    throw validationError(names.error.issues[0]?.message ?? "ورودی نامعتبر است.")
+  }
+
   const parsed = parseCredentials(input)
   if (!parsed.ok) throw validationError(parsed.message)
 
-  await postApi<unknown>(API.auth.register, parsed.data)
+  // Body: { username, password, first_name, last_name }
+  await postApi<unknown>(API.auth.register, { ...parsed.data, ...names.data })
   return loginRequest(parsed.data.username, parsed.data.password)
 }
 

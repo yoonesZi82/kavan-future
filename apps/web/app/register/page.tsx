@@ -6,7 +6,7 @@ import { RegisterForm } from "@/components/auth/register-form"
 export const metadata = createMetadata({
   title: "ثبت‌نام",
   description:
-    "ساخت حساب رایگان در آگاه پرداز پارس و دسترسی به داشبورد تحلیل و هشدارهای تصمیم‌گیری.",
+    "ساخت حساب رایگان در داده کاوان و دسترسی به داشبورد تحلیل و هشدارهای تصمیم‌گیری.",
   path: "/register",
   noIndex: true,
 })

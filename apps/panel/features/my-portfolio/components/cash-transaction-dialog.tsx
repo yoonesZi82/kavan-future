@@ -6,6 +6,7 @@ import {
   ArrowUpFromLineIcon,
   CrosshairIcon,
   Loader2,
+  TriangleAlertIcon,
 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -188,6 +189,23 @@ export function CashTransactionDialog({
             {localError}
           </p>
         ) : null}
+
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-3 text-amber-900 dark:border-amber-400/40 dark:bg-amber-400/10 dark:text-amber-200"
+        >
+          <TriangleAlertIcon
+            className="mt-1 size-5 shrink-0"
+            aria-hidden
+          />
+          <p className="text-base leading-8 font-medium">
+            کاربر گرامی، لطفاً میزان سرمایهٔ دلخواهی را که با آن در بازارهای
+            مالی فعالیت می‌کنید وارد نمایید تا پس از اقدام در بخش «افزودن
+            معامله»، عملکرد شما در بازارها محاسبه شود. توجه داشته باشید پس از
+            ثبت مبلغ، به هیچ درگاه پرداختی متصل نمی‌شوید و هیچ مبلغی را پرداخت
+            نمی‌کنید.
+          </p>
+        </div>
 
         <div className="flex w-full gap-2">
           <Button

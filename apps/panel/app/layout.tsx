@@ -29,8 +29,8 @@ export default function RootLayout({
     <html
       lang="fa"
       dir="rtl"
-      suppressHydrationWarning
       className={cn("font-sans antialiased", vazirmatn.variable)}
+      suppressHydrationWarning
     >
       <body>
         <AppProviders>{children}</AppProviders>

@@ -5,7 +5,7 @@ import { WaitlistShell } from "./components/waitlist-shell"
 export const metadata = createMetadata({
   title: "عضویت در لیست انتظار",
   description:
-    "با عضویت در لیست انتظار آگاه پرداز پارس از زمان عرضه و دسترسی زودهنگام مطلع شوید.",
+    "با عضویت در لیست انتظار داده کاوان از زمان عرضه و دسترسی زودهنگام مطلع شوید.",
   path: "/register-user",
   keywords: ["لیست انتظار", "عضویت", "آگاه پرداز"],
 })
