@@ -15,6 +15,7 @@ import {
   type ScriptableContext,
 } from "chart.js"
 import { Chart } from "react-chartjs-2"
+import { FakeDataBadge } from "@/features/my-portfolio/components/fake-data-badge"
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -255,14 +256,25 @@ function DotMarker({
 type DollarPerformanceChartProps = {
   range: PerformanceRange
   onRangeChange: (range: PerformanceRange) => void
+  /** Real TWR points from the API; falls back to mock when null/empty. */
+  points?: readonly ChartPoint[] | null
+  /** Real trade markers aligned to `points` indices. */
+  markers?: readonly ChartMarker[] | null
+  /** True when the series is placeholder mock data. */
+  isFake?: boolean
+  isLoading?: boolean
 }
 
 export function DollarPerformanceChart({
   range,
   onRangeChange,
+  points: apiPoints,
+  markers: apiMarkers,
+  isFake = true,
+  isLoading = false,
 }: DollarPerformanceChartProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
-  const chartRef = useRef<ChartJS | null>(null)
+  const chartRef = useRef<ChartJS<"line"> | null>(null)
   const [markerPositions, setMarkerPositions] = useState<MarkerPos[]>([])
   const [tooltip, setTooltip] = useState<ExternalTooltipState>({
     opacity: 0,
@@ -272,14 +284,21 @@ export function DollarPerformanceChart({
     trades: [],
   })
 
-  const points = useMemo(() => slicePoints(range), [range])
-  const offset = PERFORMANCE_POINTS.length - points.length
+  const usingApi = !!apiPoints && apiPoints.length >= 2
+  const points = useMemo(
+    () => (usingApi ? apiPoints : slicePoints(range)),
+    [usingApi, apiPoints, range]
+  )
+  const sourceMarkers = usingApi
+    ? (apiMarkers ?? [])
+    : CHART_MARKERS
+  const offset = usingApi ? 0 : PERFORMANCE_POINTS.length - points.length
 
   const visibleMarkers = useMemo(() => {
-    return CHART_MARKERS.filter(
+    return sourceMarkers.filter(
       (marker) => marker.index >= offset && marker.index < offset + points.length
     )
-  }, [offset, points.length])
+  }, [offset, points.length, sourceMarkers])
 
   const syncMarkers = useCallback(() => {
     const chart = chartRef.current
@@ -317,6 +336,17 @@ export function DollarPerformanceChart({
     const frame = requestAnimationFrame(syncMarkers)
     return () => cancelAnimationFrame(frame)
   }, [syncMarkers, points, range])
+
+  const yBounds = useMemo(() => {
+    if (usingApi) {
+      const values = points.map((p) => p.value)
+      const min = Math.min(...values)
+      const max = Math.max(...values)
+      const pad = Math.max(2, (max - min) * 0.15 || 5)
+      return { min: min - pad, max: max + pad }
+    }
+    return { min: -20, max: 80 }
+  }, [points, usingApi])
 
   const data: ChartData<"line"> = useMemo(
     () => ({
@@ -384,8 +414,8 @@ export function DollarPerformanceChart({
         },
         y: {
           position: "left",
-          min: -20,
-          max: 80,
+          min: yBounds.min,
+          max: yBounds.max,
           grid: { color: "rgba(128,128,128,0.1)" },
           ticks: {
             color: "#94a3b8",
@@ -400,29 +430,32 @@ export function DollarPerformanceChart({
         requestAnimationFrame(syncMarkers)
       },
     }),
-    [points, syncMarkers]
+    [points, syncMarkers, yBounds]
   )
 
   return (
     <Card className="flex w-full min-w-0 flex-col gap-0 overflow-hidden py-0 ring-inset">
       <CardHeader className="shrink-0 gap-2 border-b border-border px-3 py-2.5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="inline-flex flex-wrap gap-0.5 rounded-lg border border-border bg-muted/20 p-0.5">
-            {RANGE_OPTIONS.map((item) => (
-              <Button
-                key={item.id}
-                type="button"
-                size="sm"
-                variant={range === item.id ? "default" : "ghost"}
-                className={cn(
-                  "h-7 px-2.5 text-[11px] font-semibold",
-                  range !== item.id && "text-muted-foreground"
-                )}
-                onClick={() => onRangeChange(item.id)}
-              >
-                {item.label}
-              </Button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex flex-wrap gap-0.5 rounded-lg border border-border bg-muted/20 p-0.5">
+              {RANGE_OPTIONS.map((item) => (
+                <Button
+                  key={item.id}
+                  type="button"
+                  size="sm"
+                  variant={range === item.id ? "default" : "ghost"}
+                  className={cn(
+                    "h-7 px-2.5 text-[11px] font-semibold",
+                    range !== item.id && "text-muted-foreground"
+                  )}
+                  onClick={() => onRangeChange(item.id)}
+                >
+                  {item.label}
+                </Button>
+              ))}
+            </div>
+            {isFake ? <FakeDataBadge /> : null}
           </div>
           <ChartLegend />
         </div>
@@ -432,40 +465,46 @@ export function DollarPerformanceChart({
           ref={wrapRef}
           className="relative h-[240px] sm:h-[260px] xl:h-[280px]"
         >
-          <Chart
-            ref={(instance) => {
-              chartRef.current = instance ?? null
-            }}
-            type="line"
-            data={data}
-            options={options}
-          />
+          {isLoading ? (
+            <div className="h-full animate-pulse rounded-xl bg-muted" />
+          ) : (
+            <>
+              <Chart
+                ref={(instance) => {
+                  chartRef.current = instance ?? null
+                }}
+                type="line"
+                data={data}
+                options={options}
+              />
 
-          {markerPositions.map((item) => (
-            <DotMarker
-              key={item.key}
-              kind={item.marker.kind}
-              left={item.left}
-              top={item.top}
-              onEnter={() => {
-                const wrap = wrapRef.current?.getBoundingClientRect()
-                setTooltip({
-                  opacity: 1,
-                  left: (wrap?.left ?? 0) + item.left,
-                  top: (wrap?.top ?? 0) + item.top,
-                  datetime: item.marker.datetime,
-                  trades: item.marker.trades,
-                })
-              }}
-              onLeave={() =>
-                setTooltip((prev) =>
-                  prev.opacity === 0 ? prev : { ...prev, opacity: 0 }
-                )
-              }
-            />
-          ))}
+              {markerPositions.map((item) => (
+                <DotMarker
+                  key={item.key}
+                  kind={item.marker.kind}
+                  left={item.left}
+                  top={item.top}
+                  onEnter={() => {
+                    const wrap = wrapRef.current?.getBoundingClientRect()
+                    setTooltip({
+                      opacity: 1,
+                      left: (wrap?.left ?? 0) + item.left,
+                      top: (wrap?.top ?? 0) + item.top,
+                      datetime: item.marker.datetime,
+                      trades: item.marker.trades,
+                    })
+                  }}
+                  onLeave={() =>
+                    setTooltip((prev) =>
+                      prev.opacity === 0 ? prev : { ...prev, opacity: 0 }
+                    )
+                  }
+                />
+              ))}
 
-          <ExternalTradeTooltip state={tooltip} />
+              <ExternalTradeTooltip state={tooltip} />
+            </>
+          )}
         </div>
       </CardContent>
     </Card>

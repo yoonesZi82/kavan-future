@@ -6,9 +6,9 @@ import { Skeleton } from "@workspace/ui/components/skeleton"
 export const metadata = createMetadata({
   title: "نبض بازار",
   description:
-    "نمودار زنده بازار، واچ‌لیست، جریان نقدینگی و هشدارهای معاملاتی در پنل آینده‌کاوان.",
+    "نمودار زنده بازار، واچ‌لیست، جریان نقدینگی و هشدارهای معاملاتی در پنل داده محور.",
   path: "/market-pulse",
-  keywords: ["نبض بازار", "چارت", "بازار ارز", "واچ‌لیست", "آینده‌کاوان"],
+  keywords: ["نبض بازار", "چارت", "بازار ارز", "واچ‌لیست", "داده محور"],
 })
 
 export default function MarketPulsePage() {

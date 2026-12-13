@@ -5,7 +5,7 @@ import { MyPortfolioGrid } from "@/features/my-portfolio/my-portfolio-grid"
 export const metadata = createMetadata({
   title: "سبد من",
   description:
-    "نمای ارزش سبد، تخصیص دارایی‌ها، جدول دارایی‌ها و عملکرد پرتفوی در پنل آینده‌کاوان.",
+    "نمای ارزش سبد، تخصیص دارایی‌ها، جدول دارایی‌ها و عملکرد پرتفوی در پنل داده محور.",
   path: "/my-portfolio",
   keywords: [
     "سبد من",
@@ -13,7 +13,7 @@ export const metadata = createMetadata({
     "تخصیص دارایی",
     "سود و زیان",
     "عملکرد سبد",
-    "آینده‌کاوان",
+    "داده محور",
   ],
   noIndex: true,
 })

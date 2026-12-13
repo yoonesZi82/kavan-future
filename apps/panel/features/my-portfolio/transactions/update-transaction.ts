@@ -3,17 +3,13 @@ import { API } from "@/lib/api/endpoints"
 import type { TransactionPayload } from "./build-transaction-payload"
 
 /**
- * TODO(backend G4): edit/delete transaction endpoints are NOT in the contract.
- * The path below is a placeholder (`<transactions>/<id>/`) and may 404/405.
- * Isolated here so callers never invent shapes; see docs/OPEN-QUESTIONS.md.
+ * Edit a transaction: `PUT /api/portfolio/trade-impact/<transaction_id>/`
+ * (backend contract — the same URL as the GET trade-impact read).
  */
 export async function updateTransaction(
   id: string | number,
   payload: TransactionPayload
 ): Promise<unknown> {
-  const { data } = await apiClient.put(
-    `${API.portfolio.transactions}${id}/`,
-    payload
-  )
+  const { data } = await apiClient.put(API.portfolio.tradeImpact(id), payload)
   return data
 }

@@ -1,11 +1,15 @@
 "use client"
 
 import { useState } from "react"
-import { LogOut, Settings, User } from "lucide-react"
+import { LogOut, Settings } from "lucide-react"
 import { useAuth } from "@/features/auth/AuthProvider"
 import { AccountDialog } from "@/features/auth/components/account-dialog"
 import { LogoutConfirmDialog } from "@/features/auth/components/logout-confirm-dialog"
-import { getUserDisplayName } from "@/features/auth/user-display"
+import {
+  getUserDisplayName,
+  getUserInitials,
+  getUserRoleLabel,
+} from "@/features/auth/user-display"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import type { SubscriptionTier } from "@/features/auth/types"
@@ -22,6 +26,10 @@ const TIER_LABEL: Record<SubscriptionTier, string> = {
   vip: "VIP",
 }
 
+/**
+ * Header user block. Renders nothing for guests / while loading — the sidebar
+ * header owns the guest placeholder.
+ */
 export function UserMenu() {
   const { user, status, tier } = useAuth()
   const [accountOpen, setAccountOpen] = useState(false)
@@ -29,33 +37,32 @@ export function UserMenu() {
 
   if (status !== "authenticated" || !user) return null
 
-  const display = getUserDisplayName(user)
   const knownTier: SubscriptionTier | null =
     tier === "unknown" || tier === "loading" ? null : tier
 
   return (
-    <div className="flex items-center gap-2">
-      <div className="hidden items-center gap-2 sm:flex">
-        <span className="inline-flex size-8 items-center justify-center rounded-full bg-muted">
-          <User className="size-4" />
+    <div className="flex items-center gap-1 sm:gap-2">
+      <div className="flex items-center gap-2">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+          {getUserInitials(user)}
         </span>
-        <div className="leading-tight">
-          <p className="max-w-[10rem] truncate text-sm font-medium">{display}</p>
-          {knownTier ? (
-            <span
-              className={cn(
-                "inline-flex rounded-md px-1.5 py-0.5 text-[10px] font-semibold",
-                TIER_STYLES[knownTier]
-              )}
-            >
-              {TIER_LABEL[knownTier]}
-            </span>
-          ) : (
-            <span
-              className="inline-block h-4 w-12 animate-pulse rounded-md bg-muted"
-              aria-hidden
-            />
-          )}
+        <div className="hidden min-w-0 leading-tight sm:block">
+          <p className="max-w-[10rem] truncate text-sm font-medium">
+            {getUserDisplayName(user)}
+          </p>
+          <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+            <span className="truncate">{getUserRoleLabel(user)}</span>
+            {knownTier ? (
+              <span
+                className={cn(
+                  "inline-flex rounded-md px-1.5 py-0.5 font-semibold",
+                  TIER_STYLES[knownTier]
+                )}
+              >
+                {TIER_LABEL[knownTier]}
+              </span>
+            ) : null}
+          </p>
         </div>
       </div>
       <Button

@@ -158,8 +158,11 @@ type PortfolioKpiCardsProps = {
   totalValueUsd: number | null
   /** Real daily change of the USD portfolio value (phase 4), if known. */
   dailyChangePercent: number | null
-  /** Real value series from phase 2 in the currently selected currency. */
-  valueSeries: { currency: "USD" | "IRR"; values: readonly number[] } | null
+  /** Real daily value series (null → the card falls back to a flagged fake). */
+  valueSeries: {
+    usd: readonly number[] | null
+    irr: readonly number[] | null
+  }
 }
 
 export function PortfolioKpiCards({
@@ -168,19 +171,12 @@ export function PortfolioKpiCards({
   dailyChangePercent,
   valueSeries,
 }: PortfolioKpiCardsProps) {
-  const realSeries = (currency: "USD" | "IRR") =>
-    valueSeries && valueSeries.currency === currency && valueSeries.values.length > 1
-      ? { values: valueSeries.values, fake: false }
-      : null
-
-  const usdSeries = realSeries("USD") ?? {
-    values: fakeSparkline(dailyChangePercent),
-    fake: true,
-  }
-  const irrSeries = realSeries("IRR") ?? {
-    values: fakeSparkline(totals.totalPnl),
-    fake: true,
-  }
+  const usdSeries = valueSeries.usd
+    ? { values: valueSeries.usd, fake: false }
+    : { values: fakeSparkline(dailyChangePercent), fake: true }
+  const irrSeries = valueSeries.irr
+    ? { values: valueSeries.irr, fake: false }
+    : { values: fakeSparkline(totals.totalPnl), fake: true }
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">

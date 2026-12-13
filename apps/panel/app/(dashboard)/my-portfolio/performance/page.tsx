@@ -5,15 +5,9 @@ import { DollarPerformanceGrid } from "@/features/my-portfolio/dollar-performanc
 export const metadata = createMetadata({
   title: "عملکرد دلاری سبد",
   description:
-    "نمودار عملکرد دلاری سبد، سطوح کلیدی، ریسک و مقایسه با دارایی‌های مرجع در پنل آینده‌کاوان.",
+    "نمودار عملکرد دلاری سبد، سطوح کلیدی، ریسک و مقایسه با دارایی‌های مرجع در پنل داده محور.",
   path: "/my-portfolio/performance",
-  keywords: [
-    "عملکرد سبد",
-    "عملکرد دلاری",
-    "پرتفوی",
-    "سبد من",
-    "آینده‌کاوان",
-  ],
+  keywords: ["عملکرد سبد", "عملکرد دلاری", "پرتفوی", "سبد من", "داده محور"],
   noIndex: true,
 })
 

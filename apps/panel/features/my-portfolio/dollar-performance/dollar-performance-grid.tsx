@@ -1,171 +1,218 @@
 "use client"
 
-import { useMemo } from "react"
-import { useSearchParams, useRouter, usePathname } from "next/navigation"
+import { Suspense, useMemo, useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { QueryErrorState } from "@/components/feedback/query-error-state"
-import { formatRelativeTime, safeText } from "@/lib/format"
-import { usePortfolioPhase2 } from "@/features/my-portfolio/phase2/hooks"
-import { Button } from "@workspace/ui/components/button"
+import {
+  unwrapPhase1,
+  usePortfolioPhase1,
+} from "@/features/my-portfolio/phase1/hooks"
+import {
+  usePortfolioPhase2,
+} from "@/features/my-portfolio/phase2/hooks"
+import { unwrapPhase2 } from "@/features/my-portfolio/phase2/unwrap"
+import {
+  usePortfolioPhase3,
+} from "@/features/my-portfolio/phase3/hooks"
+import { unwrapPhase3 } from "@/features/my-portfolio/phase3/unwrap"
+import { toPhase3Period } from "@/features/my-portfolio/phase3/period"
+import type { AvailableAsset } from "@/features/my-portfolio/phase3/types"
+import { CrisisPanel } from "./components/crisis-panel"
+import { DollarPerformanceChart } from "./components/dollar-performance-chart"
+import { KeyLevelsPanel } from "./components/key-levels-panel"
+import { PerformanceHeader } from "./components/performance-header"
+import { PerformanceSummary } from "./components/performance-summary"
+import { PortfolioStatusPanel } from "./components/portfolio-status-panel"
+import { RiskComparePanel } from "./components/risk-compare-panel"
+import {
+  chartMarkersFromTwr,
+  chartPointsFromPhase1Twr,
+  chartPointsFromTwr,
+  compareAssetsFromPhase3,
+  crisisMessageFromSignals,
+  drawdownFromSources,
+  keyLevelsFromAnalysis,
+  periodReturnsFromPhase1,
+  riskLabelsFromSignals,
+  statusFromAnalysis,
+  summaryTextFromAnalysis,
+} from "./map-performance"
+import type { PerformanceRange } from "./types"
 
-const PERIODS = ["1D", "1W", "1M", "3M", "6M", "1Y", "YTD", "ALL", "CUSTOM"]
+const RANGE_SET = new Set<PerformanceRange>(["1M", "3M", "6M", "1Y", "ALL"])
 
-/**
- * Phase 2 surface — filters synced to URL.
- * Chart series typed loosely until backend shapes are confirmed.
- */
-export function DollarPerformanceGrid() {
+function parseRange(raw: string | null): PerformanceRange {
+  if (raw && RANGE_SET.has(raw as PerformanceRange)) {
+    return raw as PerformanceRange
+  }
+  return "3M"
+}
+
+function DollarPerformanceGridInner() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
 
-  const period = searchParams.get("period") || "1M"
-  const currency = (searchParams.get("currency") || "USD") as "USD" | "IRR"
+  const range = parseRange(searchParams.get("period"))
+  const comparisonAsset = searchParams.get("comparison_asset") || "USDT"
 
-  const params = useMemo(
+  const [localRange, setLocalRange] = useState<PerformanceRange>(range)
+
+  // Keep local range in sync when the URL changes (e.g. back/forward).
+  const activeRange = searchParams.get("period")
+    ? range
+    : localRange
+
+  function setRange(next: PerformanceRange) {
+    setLocalRange(next)
+    const params = new URLSearchParams(searchParams.toString())
+    params.set("period", next)
+    params.set("currency", "USD")
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+  }
+
+  function setComparison(symbol: string) {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set("comparison_asset", symbol)
+    params.set("period", activeRange)
+    params.set("currency", "USD")
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+  }
+
+  const phase2Params = useMemo(
+    () => ({ period: activeRange, currency: "USD" as const }),
+    [activeRange]
+  )
+  const phase3Params = useMemo(
     () => ({
-      period,
-      currency,
-      start_date: searchParams.get("start_date") || undefined,
-      end_date: searchParams.get("end_date") || undefined,
+      period: toPhase3Period(activeRange),
+      comparison_asset: comparisonAsset,
     }),
-    [period, currency, searchParams]
+    [activeRange, comparisonAsset]
   )
 
-  const { data, isLoading, isError, error, refetch, isFetching } =
-    usePortfolioPhase2(params)
+  const liveQuery = usePortfolioPhase1()
+  const historyQuery = usePortfolioPhase2(phase2Params)
+  const analysisQuery = usePortfolioPhase3(phase3Params)
 
-  function setParam(key: string, value: string) {
-    const next = new URLSearchParams(searchParams.toString())
-    next.set(key, value)
-    router.replace(`${pathname}?${next.toString()}`)
-  }
+  const live = unwrapPhase1(liveQuery.data)
+  const history = unwrapPhase2(historyQuery.data)
+  const analysis = unwrapPhase3(analysisQuery.data)
 
-  if (isLoading) {
-    return <div className="h-64 animate-pulse rounded-xl bg-muted" />
-  }
+  const chartPoints =
+    chartPointsFromTwr(history.data.twr_chart) ??
+    chartPointsFromPhase1Twr(live.data)
+  const chartMarkers = chartMarkersFromTwr(history.data.twr_chart, chartPoints)
+  const chartIsFake = !chartPoints
 
-  if (isError) {
+  const status = statusFromAnalysis(analysis.data.twr_analysis)
+  const currentUsd =
+    typeof live.data.total_value_usd === "number"
+      ? live.data.total_value_usd
+      : null
+  const keyLevels = keyLevelsFromAnalysis(
+    analysis.data.twr_analysis,
+    currentUsd
+  )
+  // `null` = quiet (real API, no alert); `undefined` = fall back to mock.
+  const crisisMessage = analysisQuery.isError
+    ? undefined
+    : analysisQuery.isSuccess || analysisQuery.data
+      ? crisisMessageFromSignals(analysis.data.signals)
+      : null
+
+  const drawdown = drawdownFromSources(
+    analysis.data.signals,
+    history.data.statistics
+  )
+  const availableAssets = Array.isArray(analysis.data.available_assets)
+    ? (analysis.data.available_assets as AvailableAsset[])
+    : undefined
+  const compareAssets = compareAssetsFromPhase3(
+    availableAssets,
+    analysis.data.comparison
+  )
+  const riskLabels = riskLabelsFromSignals(analysis.data.signals)
+  const periodReturns = periodReturnsFromPhase1(live.data)
+  const summaryText = summaryTextFromAnalysis(analysis.data.twr_analysis)
+
+  const hardFail =
+    liveQuery.isError && historyQuery.isError && analysisQuery.isError
+
+  if (hardFail) {
     return (
-      <QueryErrorState
-        error={error}
-        titleOverride="تحلیل عملکرد بارگذاری نشد"
-        isRetrying={isFetching}
-        onRetry={() => void refetch()}
-      />
+      <div className="space-y-3">
+        <PerformanceHeader />
+        <QueryErrorState
+          error={historyQuery.error ?? liveQuery.error ?? analysisQuery.error}
+          titleOverride="عملکرد سبد بارگذاری نشد"
+          isRetrying={
+            liveQuery.isFetching ||
+            historyQuery.isFetching ||
+            analysisQuery.isFetching
+          }
+          onRetry={() => {
+            void liveQuery.refetch()
+            void historyQuery.refetch()
+            void analysisQuery.refetch()
+          }}
+        />
+      </div>
     )
   }
 
-  const lastSynced =
-    data && typeof data.last_synced_at === "string"
-      ? data.last_synced_at
-      : undefined
-  const payload =
-    data && typeof data.data === "object" && data.data
-      ? (data.data as Record<string, unknown>)
-      : (data ?? {})
-
-  const alerts = Array.isArray(payload.alerts) ? payload.alerts : []
-  const stats =
-    payload.statistics && typeof payload.statistics === "object"
-      ? (payload.statistics as Record<string, unknown>)
-      : null
-
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold">عملکرد سبد (فاز ۲)</h1>
-          <p className="text-xs text-muted-foreground">
-            آخرین همگام‌سازی:{" "}
-            {lastSynced ? formatRelativeTime(lastSynced) : "—"}
-          </p>
+    <div className="flex w-full min-w-0 flex-col gap-3 md:gap-3.5">
+      <PerformanceHeader />
+
+      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)]">
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <DollarPerformanceChart
+            range={activeRange}
+            onRangeChange={setRange}
+            points={chartPoints}
+            markers={chartMarkers}
+            isFake={chartIsFake}
+            isLoading={historyQuery.isLoading && liveQuery.isLoading}
+          />
+          <CrisisPanel message={crisisMessage} />
+          <PerformanceSummary text={summaryText} returns={periodReturns} />
         </div>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={isFetching}
-          onClick={() => void refetch()}
-        >
-          به‌روزرسانی
-        </Button>
+
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <PortfolioStatusPanel status={status} />
+          <KeyLevelsPanel
+            currentUsdLabel={
+              keyLevels?.currentUsdLabel ??
+              (currentUsd != null
+                ? currentUsd.toLocaleString("en-US", {
+                    maximumFractionDigits: 0,
+                  })
+                : null)
+            }
+            levels={keyLevels?.levels ?? null}
+          />
+          <RiskComparePanel
+            range={activeRange}
+            drawdownLabel={drawdown}
+            compareAssets={compareAssets}
+            riskBand={riskLabels?.band}
+            riskCurrent={riskLabels?.current}
+            comparisonAsset={comparisonAsset}
+            onComparisonAssetChange={setComparison}
+          />
+        </div>
       </div>
-
-      <div className="flex flex-wrap gap-2">
-        {PERIODS.map((p) => (
-          <button
-            key={p}
-            type="button"
-            className={`rounded-md border px-2 py-1 text-xs ${period === p ? "bg-primary/10 border-primary" : ""}`}
-            onClick={() => setParam("period", p)}
-          >
-            {p}
-          </button>
-        ))}
-        <button
-          type="button"
-          className={`rounded-md border px-2 py-1 text-xs ${currency === "USD" ? "bg-primary/10" : ""}`}
-          onClick={() => setParam("currency", "USD")}
-        >
-          USD
-        </button>
-        <button
-          type="button"
-          className={`rounded-md border px-2 py-1 text-xs ${currency === "IRR" ? "bg-primary/10" : ""}`}
-          onClick={() => setParam("currency", "IRR")}
-        >
-          IRR
-        </button>
-      </div>
-
-      <section className="rounded-xl border p-4">
-        <h2 className="mb-2 text-sm font-semibold">هشدارها</h2>
-        {alerts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">هشداری نیست.</p>
-        ) : (
-          <ul className="space-y-2 text-sm">
-            {alerts.map((alert, idx) => {
-              const item =
-                alert && typeof alert === "object"
-                  ? (alert as Record<string, unknown>)
-                  : {}
-              const kind = String(item.type ?? "")
-              const color =
-                kind === "drawdown"
-                  ? "text-loss"
-                  : kind === "decoupling_negative"
-                    ? "text-orange-600"
-                    : kind === "decoupling_positive"
-                      ? "text-gain"
-                      : ""
-              return (
-                <li key={idx} className={color}>
-                  {safeText(item.message ?? JSON.stringify(item))}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </section>
-
-      {stats ? (
-        <section className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border p-3 text-sm">
-            روزهای مثبت: {safeText(stats.win_days)}
-          </div>
-          <div className="rounded-xl border p-3 text-sm">
-            روزهای منفی: {safeText(stats.lose_days)}
-          </div>
-          <div className="rounded-xl border p-3 text-sm">
-            بیشترین افت: {safeText(stats.max_drawdown_percent)}
-          </div>
-        </section>
-      ) : null}
-
-      <p className="text-xs text-muted-foreground">
-        نمودارهای TWR/ارزش به‌صورت lazy بعد از تثبیت شکل سری‌ها اضافه می‌شوند.
-        {/* TODO(backend): tighten twr_chart / value_chart shapes */}
-      </p>
     </div>
+  )
+}
+
+export function DollarPerformanceGrid() {
+  return (
+    <Suspense
+      fallback={<div className="h-64 animate-pulse rounded-xl bg-muted" />}
+    >
+      <DollarPerformanceGridInner />
+    </Suspense>
   )
 }

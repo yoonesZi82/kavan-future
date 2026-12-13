@@ -6,8 +6,9 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card"
 import { cn } from "@workspace/ui/lib/utils"
+import { FakeDataBadge } from "@/features/my-portfolio/components/fake-data-badge"
 import { CURRENT_PORTFOLIO_USD, KEY_LEVELS } from "../mock-data"
-import type { KeyLevelKind } from "../types"
+import type { KeyLevel, KeyLevelKind } from "../types"
 
 const GAIN_GLOW =
   "[text-shadow:0_0_14px_color-mix(in_oklab,var(--color-gain)_70%,transparent)]"
@@ -32,7 +33,19 @@ function isPositiveDistance(distance: string) {
   return trimmed.startsWith("+") || trimmed.startsWith("＋")
 }
 
-export function KeyLevelsPanel() {
+type KeyLevelsPanelProps = {
+  currentUsdLabel?: string | null
+  levels?: readonly KeyLevel[] | null
+}
+
+export function KeyLevelsPanel({
+  currentUsdLabel,
+  levels,
+}: KeyLevelsPanelProps) {
+  const rows = levels?.length ? levels : KEY_LEVELS
+  const valueLabel = currentUsdLabel ?? CURRENT_PORTFOLIO_USD
+  const isFake = !levels?.length
+
   return (
     <Card className="flex h-full min-h-0 flex-col gap-0 overflow-hidden py-0 ring-inset">
       <style>{`
@@ -50,11 +63,14 @@ export function KeyLevelsPanel() {
           aria-hidden
           className="pointer-events-none absolute inset-y-0 end-0 w-1 bg-gradient-to-b from-chart-4 via-chart-4/70 to-transparent"
         />
-        <CardTitle className="relative flex items-center gap-2 text-sm font-bold">
-          <span className="flex size-7 items-center justify-center rounded-lg bg-chart-4/15 text-chart-4 shadow-[0_0_18px_color-mix(in_oklab,var(--chart-4)_28%,transparent)]">
-            <CrosshairIcon className="size-3.5" aria-hidden />
+        <CardTitle className="relative flex items-center justify-between gap-2 text-sm font-bold">
+          <span className="flex items-center gap-2">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-chart-4/15 text-chart-4 shadow-[0_0_18px_color-mix(in_oklab,var(--chart-4)_28%,transparent)]">
+              <CrosshairIcon className="size-3.5" aria-hidden />
+            </span>
+            سطوح کلیدی
           </span>
-          سطوح کلیدی
+          {isFake ? <FakeDataBadge /> : null}
         </CardTitle>
       </CardHeader>
       <CardContent className="flex min-h-0 flex-1 flex-col justify-between gap-2 px-2.5 py-2.5">
@@ -72,7 +88,7 @@ export function KeyLevelsPanel() {
               GAIN_GLOW
             )}
           >
-            ${CURRENT_PORTFOLIO_USD}
+            ${valueLabel}
           </p>
         </div>
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border/70">
@@ -85,7 +101,7 @@ export function KeyLevelsPanel() {
               </tr>
             </thead>
             <tbody className="[&>tr]:h-[1px]">
-              {KEY_LEVELS.map((level) => {
+              {rows.map((level) => {
                 const positive = isPositiveDistance(level.distance)
 
                 return (

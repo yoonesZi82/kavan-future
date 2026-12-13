@@ -1,7 +1,6 @@
-export const SITE_NAME = "آینده‌کاوان"
+export const SITE_NAME = "داده محور"
 
-export const SITE_DEFAULT_DESCRIPTION =
-  "پنل معاملاتی و رصد بازار آینده‌کاوان"
+export const SITE_DEFAULT_DESCRIPTION = "پنل معاملاتی و رصد بازار داده محور"
 
 export const SITE_LOCALE = "fa_IR"
 

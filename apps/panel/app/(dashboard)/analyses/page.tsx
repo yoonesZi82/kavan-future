@@ -5,15 +5,9 @@ import { AnalysesGrid } from "@/features/analyses/analyses-grid"
 export const metadata = createMetadata({
   title: "تحلیل‌ها",
   description:
-    "افزودن و ویرایش تحلیل‌های مجله و مقالات در پنل آینده‌کاوان — مدیریت محتوا و انتشار.",
+    "افزودن و ویرایش تحلیل‌های مجله و مقالات در پنل داده محور — مدیریت محتوا و انتشار.",
   path: "/analyses",
-  keywords: [
-    "تحلیل‌ها",
-    "مقالات",
-    "مجله",
-    "محتوای تحلیلی",
-    "آینده‌کاوان",
-  ],
+  keywords: ["تحلیل‌ها", "مقالات", "مجله", "محتوای تحلیلی", "داده محور"],
   noIndex: true,
 })
 

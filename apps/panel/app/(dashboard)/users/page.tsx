@@ -5,9 +5,9 @@ import { AdminGuard } from "@/components/guards/AdminGuard"
 export const metadata = createMetadata({
   title: "کاربران",
   description:
-    "مدیریت کاربران پنل آینده‌کاوان — جستجو، فیلتر وضعیت، مشاهده پلن و تاریخچه پرداخت.",
+    "مدیریت کاربران پنل داده محور — جستجو، فیلتر وضعیت، مشاهده پلن و تاریخچه پرداخت.",
   path: "/users",
-  keywords: ["کاربران", "مدیریت کاربر", "پلن", "اشتراک", "آینده‌کاوان"],
+  keywords: ["کاربران", "مدیریت کاربر", "پلن", "اشتراک", "داده محور"],
   noIndex: true,
 })
 

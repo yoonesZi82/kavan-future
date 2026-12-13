@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { InfoIcon } from "lucide-react"
 import {
   Card,
@@ -17,17 +17,15 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select"
 import { cn } from "@workspace/ui/lib/utils"
+import { FakeDataBadge } from "@/features/my-portfolio/components/fake-data-badge"
 import {
   COMPARE_ASSETS,
   DRAWDOWN_FROM_PEAK,
   RANGE_PERIOD_LABELS,
+  RISK_BAND_LABEL,
+  RISK_CURRENT_LABEL,
 } from "../mock-data"
-import type { PerformanceRange } from "../types"
-
-const COMPARE_ITEMS = COMPARE_ASSETS.map((asset) => ({
-  label: asset.label,
-  value: asset.id,
-}))
+import type { CompareAsset, PerformanceRange } from "../types"
 
 function isNegativePercent(value: string) {
   return /^[-−–]/.test(value.trim())
@@ -35,23 +33,59 @@ function isNegativePercent(value: string) {
 
 type RiskComparePanelProps = {
   range: PerformanceRange
+  drawdownLabel?: string | null
+  compareAssets?: readonly CompareAsset[] | null
+  riskBand?: string | null
+  riskCurrent?: string | null
+  comparisonAsset?: string
+  onComparisonAssetChange?: (symbol: string) => void
 }
 
-export function RiskComparePanel({ range }: RiskComparePanelProps) {
-  const [compareId, setCompareId] = useState(COMPARE_ASSETS[0]?.id ?? "btc")
+export function RiskComparePanel({
+  range,
+  drawdownLabel,
+  compareAssets,
+  riskBand,
+  riskCurrent,
+  comparisonAsset,
+  onComparisonAssetChange,
+}: RiskComparePanelProps) {
+  const assets = compareAssets?.length ? compareAssets : COMPARE_ASSETS
+  const isFakeAssets = !compareAssets?.length
+  const isFakeDrawdown = drawdownLabel == null
+  const drawdown = drawdownLabel ?? DRAWDOWN_FROM_PEAK
+  const band = riskBand ?? RISK_BAND_LABEL
+  const current = riskCurrent ?? RISK_CURRENT_LABEL
 
-  const selected = useMemo(
-    () => COMPARE_ASSETS.find((asset) => asset.id === compareId) ?? COMPARE_ASSETS[0],
-    [compareId]
+  const [compareId, setCompareId] = useState(
+    comparisonAsset ?? assets[0]?.id ?? "btc"
   )
 
-  const isLoss = isNegativePercent(DRAWDOWN_FROM_PEAK)
+  useEffect(() => {
+    if (comparisonAsset) setCompareId(comparisonAsset)
+  }, [comparisonAsset])
+
+  const items = useMemo(
+    () => assets.map((asset) => ({ label: asset.label, value: asset.id })),
+    [assets]
+  )
+
+  const selected = useMemo(
+    () => assets.find((asset) => asset.id === compareId) ?? assets[0],
+    [assets, compareId]
+  )
+
+  const isLoss = isNegativePercent(drawdown)
   const periodLabel = RANGE_PERIOD_LABELS[range]
+  const isFake = isFakeAssets || isFakeDrawdown
 
   return (
     <Card className="gap-0 overflow-hidden py-0 ring-inset">
       <CardHeader className="border-b border-border px-3 py-2.5">
-        <CardTitle className="text-sm font-bold">ریسک و مقایسه</CardTitle>
+        <CardTitle className="flex items-center justify-between gap-2 text-sm font-bold">
+          ریسک و مقایسه
+          {isFake ? <FakeDataBadge /> : null}
+        </CardTitle>
       </CardHeader>
       <CardContent className="grid grid-cols-2 px-0 py-0">
         <div className="relative flex flex-col items-center justify-center overflow-hidden border-e border-border/70 px-3 py-4 text-center sm:px-4">
@@ -63,6 +97,12 @@ export function RiskComparePanel({ range }: RiskComparePanelProps) {
             )}
           />
           <p className="relative text-[10px] font-semibold tracking-wide text-muted-foreground sm:text-xs">
+            {band}
+          </p>
+          <p className="relative mt-0.5 text-[10px] font-medium text-muted-foreground">
+            {current}
+          </p>
+          <p className="relative mt-2 text-[10px] font-semibold tracking-wide text-muted-foreground sm:text-xs">
             فاصله از اوج ارزش
           </p>
           <p
@@ -72,7 +112,7 @@ export function RiskComparePanel({ range }: RiskComparePanelProps) {
               "[filter:drop-shadow(0_1px_2px_color-mix(in_oklab,currentColor_40%,transparent))_drop-shadow(0_0_14px_color-mix(in_oklab,currentColor_55%,transparent))_drop-shadow(0_0_28px_color-mix(in_oklab,currentColor_28%,transparent))]"
             )}
           >
-            {DRAWDOWN_FROM_PEAK}
+            {drawdown}
           </p>
         </div>
 
@@ -81,11 +121,12 @@ export function RiskComparePanel({ range }: RiskComparePanelProps) {
             مقایسه با
           </p>
           <Select
-            items={COMPARE_ITEMS}
+            items={items}
             value={compareId}
             onValueChange={(value) => {
               if (value === null) return
               setCompareId(value)
+              onComparisonAssetChange?.(value)
             }}
           >
             <SelectTrigger
@@ -97,7 +138,7 @@ export function RiskComparePanel({ range }: RiskComparePanelProps) {
             </SelectTrigger>
             <SelectContent dir="rtl">
               <SelectGroup>
-                {COMPARE_ITEMS.map((item) => (
+                {items.map((item) => (
                   <SelectItem key={item.value} value={item.value}>
                     {item.label}
                   </SelectItem>

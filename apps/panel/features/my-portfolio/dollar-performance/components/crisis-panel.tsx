@@ -1,11 +1,41 @@
-import { AlertTriangleIcon, ShieldAlertIcon } from "lucide-react"
+import { AlertTriangleIcon, ShieldAlertIcon, ShieldCheckIcon } from "lucide-react"
 import {
   Card,
   CardContent,
 } from "@workspace/ui/components/card"
+import { FakeDataBadge } from "@/features/my-portfolio/components/fake-data-badge"
 import { CRISIS_MESSAGE } from "../mock-data"
 
-export function CrisisPanel() {
+type CrisisPanelProps = {
+  /** Real crisis/breakout message; `null` = quiet; `undefined` = use mock. */
+  message?: string | null
+}
+
+export function CrisisPanel({ message }: CrisisPanelProps) {
+  const isFake = message === undefined
+  const activeMessage = isFake ? CRISIS_MESSAGE : message
+  const isActive = !!activeMessage
+
+  if (!isActive) {
+    return (
+      <Card className="relative gap-0 overflow-hidden py-0 ring-1 ring-gain/25 ring-inset">
+        <CardContent className="relative flex items-center gap-3 px-4 py-3 sm:px-5">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gain/15 text-gain">
+            <ShieldCheckIcon className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-wide text-gain">
+              بحران و شکست
+            </p>
+            <p className="mt-0.5 text-sm font-medium text-foreground/85">
+              وضعیت عادی — هشدار فعالی نیست
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
   return (
     <Card className="relative gap-0 overflow-hidden py-0 ring-1 ring-amber-500/30 ring-inset">
       <div
@@ -31,11 +61,14 @@ export function CrisisPanel() {
             <ShieldAlertIcon className="relative size-6" aria-hidden />
           </span>
           <div className="min-w-0 sm:hidden">
-            <p className="text-xs font-semibold tracking-wide text-amber-700 dark:text-amber-300">
-              بحران و شکست
-            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="text-xs font-semibold tracking-wide text-amber-700 dark:text-amber-300">
+                بحران و شکست
+              </p>
+              {isFake ? <FakeDataBadge /> : null}
+            </div>
             <p className="mt-0.5 text-sm font-bold text-amber-950 dark:text-amber-50">
-              {CRISIS_MESSAGE}
+              {activeMessage}
             </p>
           </div>
         </div>
@@ -49,16 +82,11 @@ export function CrisisPanel() {
               <AlertTriangleIcon className="size-3" aria-hidden />
               هشدار فعال
             </span>
+            {isFake ? <FakeDataBadge /> : null}
           </div>
           <p className="mt-1.5 text-base font-bold leading-snug text-amber-950 [filter:drop-shadow(0_0_12px_color-mix(in_oklab,var(--color-amber-500)_30%,transparent))] dark:text-amber-50 sm:text-lg">
-            {CRISIS_MESSAGE}
+            {activeMessage}
           </p>
-        </div>
-
-        <div className="flex shrink-0 sm:ms-auto">
-          <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-800 dark:text-amber-200">
-            سطح حمایت استاتیک
-          </span>
         </div>
       </CardContent>
     </Card>

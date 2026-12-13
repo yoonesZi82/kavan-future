@@ -1,5 +1,11 @@
 import { getAssetLabel } from "@/lib/asset-labels"
-import type { Phase1Data, Phase1Holding } from "./phase1/types"
+import type {
+  Phase1AssetCounts,
+  Phase1AssetShare,
+  Phase1Data,
+  Phase1Holding,
+  Phase1TwrPoint,
+} from "./phase1/types"
 
 /**
  * Pure helpers that turn the real portfolio API payloads (phase 1) into the
@@ -258,8 +264,10 @@ export function computeTotals(
     0
   )
 
+  // Prefer the backend's own overall P&L; derive only when it is absent.
   const totalPnl =
-    realized !== null && unrealized !== null ? realized + unrealized : null
+    finite(data.pnl_amount_irr) ??
+    (realized !== null && unrealized !== null ? realized + unrealized : null)
 
   const pctOfValue = (n: number | null) =>
     n !== null && totalValue !== null && totalValue > 0
@@ -274,6 +282,50 @@ export function computeTotals(
     unrealizedPercent:
       unrealized !== null && costBasis > 0 ? (unrealized / costBasis) * 100 : null,
     realizedPercent: pctOfValue(realized),
-    totalPnlPercent: pctOfValue(totalPnl),
+    totalPnlPercent: finite(data.pnl_percent_irr) ?? pctOfValue(totalPnl),
+  }
+}
+
+/** Slices straight from the API's `asset_shares` (cash shows as "نقدینگی"). */
+export function slicesFromShares(
+  shares: readonly Phase1AssetShare[] | undefined
+): AllocationSlice[] {
+  if (!shares || shares.length === 0) return []
+  return shares
+    .filter((s) => Number.isFinite(s.share_percent) && s.share_percent > 0)
+    .map((s) => {
+      const isCash = s.asset.endsWith("_CASH")
+      return {
+        id: isCash ? "cash" : s.asset,
+        label: isCash ? "نقدینگی" : getAssetLabel(s.asset),
+        percent: s.share_percent,
+        color: isCash ? CASH_SLICE_COLOR : getAssetVisual(s.asset).accent,
+      }
+    })
+    .sort((a, b) => b.percent - a.percent)
+}
+
+/** Real daily value series from `twr.twr_series` (needs ≥ 2 points). */
+export function valueSeriesFromTwr(
+  points: readonly Phase1TwrPoint[] | undefined,
+  key: "value_irr" | "value_usd"
+): number[] | null {
+  const values = (points ?? [])
+    .map((p) => p[key])
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v))
+  return values.length >= 2 ? values : null
+}
+
+/** Use the API's own counts when present, otherwise the derived ones. */
+export function statusWithCounts(
+  derived: HoldingsStatus,
+  counts: Phase1AssetCounts | undefined
+): HoldingsStatus {
+  if (!counts) return derived
+  return {
+    ...derived,
+    total: finite(counts.total_assets_count) ?? derived.total,
+    winners: finite(counts.profitable_count) ?? derived.winners,
+    losers: finite(counts.losing_count) ?? derived.losers,
   }
 }

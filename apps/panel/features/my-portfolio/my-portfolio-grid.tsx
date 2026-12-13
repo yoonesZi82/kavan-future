@@ -49,7 +49,10 @@ import {
   allocationSlices,
   computeTotals,
   holdingsStatus,
+  slicesFromShares,
+  statusWithCounts,
   topMovers,
+  valueSeriesFromTwr,
 } from "./view-model"
 
 function Skeleton({ className }: { className: string }) {
@@ -102,15 +105,18 @@ function MyPortfolioGridInner() {
     () => computeTotals(live.data, holdings),
     [live.data, holdings]
   )
-  const slices = useMemo(
-    () =>
-      allocationSlices(
-        holdings,
-        typeof live.data.cash_irr === "number" ? live.data.cash_irr : undefined
-      ),
-    [holdings, live.data.cash_irr]
+  const slices = useMemo(() => {
+    const fromApi = slicesFromShares(live.data.asset_shares)
+    if (fromApi.length > 0) return fromApi
+    return allocationSlices(
+      holdings,
+      typeof live.data.cash_irr === "number" ? live.data.cash_irr : undefined
+    )
+  }, [holdings, live.data.asset_shares, live.data.cash_irr])
+  const status = useMemo(
+    () => statusWithCounts(holdingsStatus(holdings), live.data.asset_counts),
+    [holdings, live.data.asset_counts]
   )
-  const status = useMemo(() => holdingsStatus(holdings), [holdings])
   const movers = useMemo(() => topMovers(holdings), [holdings])
 
   const dailyChange = resolveDailyChange({
@@ -119,17 +125,14 @@ function MyPortfolioGridInner() {
     changePercent: daily.data?.portfolio?.change_percent,
   })
 
-  const valueSeries = useMemo(() => {
-    const chart = history.data.value_chart
-    const currency: "USD" | "IRR" | null =
-      chart?.currency === "IRR"
-        ? "IRR"
-        : chart?.currency === "USD"
-          ? "USD"
-          : null
-    if (!currency || !chart?.series?.length) return null
-    return { currency, values: chart.series.map((p) => p.value) }
-  }, [history.data.value_chart])
+  // Real daily series from the live endpoint's `twr.twr_series`.
+  const valueSeries = useMemo(
+    () => ({
+      usd: valueSeriesFromTwr(live.data.twr?.twr_series, "value_usd"),
+      irr: valueSeriesFromTwr(live.data.twr?.twr_series, "value_irr"),
+    }),
+    [live.data.twr?.twr_series]
+  )
 
   const availableAssets = useMemo(() => {
     const raw = analysis.data.available_assets

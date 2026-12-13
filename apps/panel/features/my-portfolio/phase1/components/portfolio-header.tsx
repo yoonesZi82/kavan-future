@@ -9,7 +9,6 @@ import {
   TooltipTrigger,
 } from "@workspace/ui/components/tooltip"
 import { formatJalaliDate, formatRelativeTime, formatToman } from "@/lib/format"
-import { MarketTicker } from "@/features/my-portfolio/market-inputs/components/market-ticker"
 import { UsdIrrBadge } from "@/features/my-portfolio/market-inputs/components/usd-irr-badge"
 
 type PortfolioHeaderProps = {
@@ -18,7 +17,7 @@ type PortfolioHeaderProps = {
   usdtAsOfDate?: string
   onRefresh: () => Promise<unknown>
   refreshing?: boolean
-  /** Rendered between the title row and the live-price ticker. */
+  /** Rendered under the title row. */
   aboveTicker?: ReactNode
 }
 
@@ -86,7 +85,6 @@ export function PortfolioHeader({
         </div>
       </div>
       {aboveTicker}
-      <MarketTicker />
     </div>
   )
 }

@@ -5,15 +5,9 @@ import { DashboardGrid } from "@/features/dashboard/dashboard-grid"
 export const metadata = createMetadata({
   title: "داشبورد",
   description:
-    "نمای کلی کاربران، درآمد و رویدادهای اخیر پنل آینده‌کاوان — صفحه اصلی داشبورد.",
+    "نمای کلی کاربران، درآمد و رویدادهای اخیر پنل داده محور — صفحه اصلی داشبورد.",
   path: "/",
-  keywords: [
-    "داشبورد",
-    "آمار کاربران",
-    "درآمد",
-    "رویدادها",
-    "آینده‌کاوان",
-  ],
+  keywords: ["داشبورد", "آمار کاربران", "درآمد", "رویدادها", "داده محور"],
 })
 
 export default function DashboardPage() {

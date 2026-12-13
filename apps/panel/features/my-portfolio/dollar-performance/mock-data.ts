@@ -184,29 +184,29 @@ export const KEY_LEVELS: readonly KeyLevel[] = [
   {
     id: "static-support",
     label: "حمایت استاتیک",
-    dollar: "۹۲٬۴۰۰",
-    distance: "−۶.۲٪",
+    dollar: "۸۹٬۷۰۰",
+    distance: "−۸.۹٪",
     kind: "support",
   },
   {
     id: "dynamic-support",
     label: "حمایت داینامیک",
-    dollar: "۹۵٬۱۰۰",
-    distance: "−۳.۵٪",
+    dollar: "۹۴٬۲۰۰",
+    distance: "−۴.۴٪",
     kind: "support",
   },
   {
     id: "static-resistance",
     label: "مقاومت استاتیک",
-    dollar: "۱۰۴٬۲۰۰",
-    distance: "+۵.۷٪",
+    dollar: "۱۰۹٬۱۰۰",
+    distance: "+۱۰.۷٪",
     kind: "resistance",
   },
   {
     id: "dynamic-resistance",
     label: "مقاومت داینامیک",
-    dollar: "۱۰۱٬۸۰۰",
-    distance: "+۳.۳٪",
+    dollar: "۱۰۳٬۴۰۰",
+    distance: "+۴.۹٪",
     kind: "resistance",
   },
 ]
@@ -244,3 +244,14 @@ export const SUMMARY_CHECKS = [
   { id: "risk", label: "سطح ریسک", value: "متوسط" },
   { id: "market", label: "وضعیت بازار", value: "پایدار" },
 ] as const
+
+/** Period returns shown under the chart (mock — no API yet). */
+export const PERIOD_RETURNS = [
+  { id: "1M", label: "بازدهی ۱ماهه", value: "۲۴٪" },
+  { id: "3M", label: "بازدهی ۳ماهه", value: "۱۴٪" },
+  { id: "6M", label: "بازدهی ۶ماهه", value: "۵۴٪" },
+  { id: "1Y", label: "بازدهی ۱ساله", value: "۴۰٪" },
+] as const
+
+export const RISK_BAND_LABEL = "متوسط ریسک ۲ تا ۵٪"
+export const RISK_CURRENT_LABEL = "ریسک فعلی سبد: متوسط"

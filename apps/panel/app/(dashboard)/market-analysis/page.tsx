@@ -5,7 +5,7 @@ import { MarketAnalysisGrid } from "@/features/market-analysis/market-analysis-g
 export const metadata = createMetadata({
   title: "تحلیل بازار",
   description:
-    "چارت تکنیکال، سیگنال اصلی، بازدهی دارایی‌ها، هشدارها و جزئیات تحلیل در پنل آینده‌کاوان.",
+    "چارت تکنیکال، سیگنال اصلی، بازدهی دارایی‌ها، هشدارها و جزئیات تحلیل در پنل داده محور.",
   path: "/market-analysis",
   keywords: [
     "تحلیل بازار",
@@ -13,7 +13,7 @@ export const metadata = createMetadata({
     "سیگنال",
     "بازدهی دارایی",
     "هشدار معاملاتی",
-    "آینده‌کاوان",
+    "داده محور",
   ],
 })
 

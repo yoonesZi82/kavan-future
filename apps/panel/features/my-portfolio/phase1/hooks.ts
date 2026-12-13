@@ -4,6 +4,7 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { queryKeys } from "@/lib/api/query-keys"
 import { setPortfolioId } from "@/features/my-portfolio/portfolio-session"
 import { getPortfolioPhase1 } from "./api"
+import { normalizePhase1Data } from "./normalize"
 import type { Phase1Data, Phase1Response } from "./types"
 
 export function unwrapPhase1(response: Phase1Response | undefined): {
@@ -18,7 +19,7 @@ export function unwrapPhase1(response: Phase1Response | undefined): {
         typeof response.last_synced_at === "string"
           ? response.last_synced_at
           : undefined,
-      data: nested as Phase1Data,
+      data: normalizePhase1Data(nested as Phase1Data),
     }
   }
   // Flat fallback
@@ -27,7 +28,7 @@ export function unwrapPhase1(response: Phase1Response | undefined): {
       typeof response.last_synced_at === "string"
         ? response.last_synced_at
         : undefined,
-    data: response as Phase1Data,
+    data: normalizePhase1Data(response as Phase1Data),
   }
 }
 

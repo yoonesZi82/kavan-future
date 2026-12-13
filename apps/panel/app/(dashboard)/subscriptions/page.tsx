@@ -5,16 +5,9 @@ import { SubscriptionsGrid } from "@/features/subscriptions/subscriptions-grid"
 export const metadata = createMetadata({
   title: "اشتراک و پرداخت‌ها",
   description:
-    "مدیریت اشتراک‌ها، تراکنش‌های پرداخت و کدهای تخفیف پنل آینده‌کاوان.",
+    "مدیریت اشتراک‌ها، تراکنش‌های پرداخت و کدهای تخفیف پنل داده محور.",
   path: "/subscriptions",
-  keywords: [
-    "اشتراک",
-    "پرداخت",
-    "کد تخفیف",
-    "پلن",
-    "تراکنش",
-    "آینده‌کاوان",
-  ],
+  keywords: ["اشتراک", "پرداخت", "کد تخفیف", "پلن", "تراکنش", "داده محور"],
   noIndex: true,
 })
 

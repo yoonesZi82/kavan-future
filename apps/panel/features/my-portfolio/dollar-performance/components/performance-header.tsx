@@ -1,7 +1,6 @@
 import Link from "next/link"
 import { BarChart3Icon, ChevronLeftIcon } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
-
 export function PerformanceHeader() {
   return (
     <div className="flex items-center justify-between gap-2 border-b border-border pb-3">

@@ -1,20 +1,16 @@
 "use client"
 
-import { BellIcon, MaximizeIcon, SearchIcon } from "lucide-react"
+import { BellIcon, MaximizeIcon } from "lucide-react"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
-import { Input } from "@workspace/ui/components/input"
 import { SidebarTrigger } from "@workspace/ui/components/sidebar"
 import { DASHBOARD_HEADER_HEIGHT_CLASS } from "@/components/dashboard/shell/chrome"
 import { HeaderLastSynced } from "@/components/dashboard/header/header-last-synced"
 import { MarketStatus } from "@/components/dashboard/header/market-status"
-import { useGlobalSearch } from "@/components/dashboard/search/global-search-context"
 import { AnimatedThemeToggler } from "@workspace/ui/components/animated-theme-toggler"
 import { UserMenu } from "@/features/auth/components/user-menu"
 
 export function AppHeader() {
-  const { openSearch } = useGlobalSearch()
-
   return (
     <header className="sticky top-0 z-30 w-full border-b border-border bg-background/90 backdrop-blur supports-backdrop-filter:bg-background/80">
       <div
@@ -23,25 +19,9 @@ export function AppHeader() {
         <div className="flex min-w-0 shrink-0 items-center gap-2">
           <SidebarTrigger className="hidden md:inline-flex" />
           <div className="min-w-0 leading-tight">
-            <p className="truncate text-sm font-semibold">آینده‌کاوان</p>
+            <p className="truncate text-sm font-semibold">داده محور</p>
             <HeaderLastSynced />
           </div>
-        </div>
-
-        {/* * Opens asset search — picks go into the watchlist */}
-        <div className="relative hidden min-w-0 flex-1 md:block md:max-w-2xl">
-          <SearchIcon className="pointer-events-none absolute top-1/2 right-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="h-8 w-full cursor-pointer pr-9"
-            readOnly
-            placeholder="جستجوی نماد برای واچ‌لیست..."
-            aria-label="جستجوی نماد"
-            onFocus={(event) => {
-              event.currentTarget.blur()
-              openSearch()
-            }}
-            onClick={openSearch}
-          />
         </div>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">

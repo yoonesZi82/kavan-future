@@ -1,9 +1,11 @@
-import { CheckCircle2Icon, SparklesIcon } from "lucide-react"
+import { SparklesIcon } from "lucide-react"
 import {
   Card,
   CardContent,
 } from "@workspace/ui/components/card"
-import { SUMMARY_CHECKS, SUMMARY_TEXT } from "../mock-data"
+import { FakeDataBadge } from "@/features/my-portfolio/components/fake-data-badge"
+import { PERIOD_RETURNS, SUMMARY_TEXT } from "../mock-data"
+import type { PeriodReturnItem } from "../map-performance"
 
 function GrowthIllustration() {
   return (
@@ -58,7 +60,19 @@ function GrowthIllustration() {
   )
 }
 
-export function PerformanceSummary() {
+type PerformanceSummaryProps = {
+  text?: string | null
+  returns?: readonly PeriodReturnItem[] | null
+}
+
+export function PerformanceSummary({
+  text,
+  returns,
+}: PerformanceSummaryProps) {
+  const summary = text ?? SUMMARY_TEXT
+  const periodReturns = returns?.length ? returns : PERIOD_RETURNS
+  const isFake = !text || !returns?.length
+
   return (
     <Card className="relative gap-0 overflow-hidden py-0 ring-inset">
       <div
@@ -80,29 +94,32 @@ export function PerformanceSummary() {
 
         <div className="min-w-0 flex-1 space-y-3.5">
           <div className="space-y-2">
-            <div className="flex items-center gap-1.5 text-gain">
-              <SparklesIcon className="size-3.5 shrink-0" aria-hidden />
-              <span className="text-xs font-semibold tracking-wide">
-                جمع‌بندی عملکرد
-              </span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-gain">
+                <SparklesIcon className="size-3.5 shrink-0" aria-hidden />
+                <span className="text-xs font-semibold tracking-wide">
+                  جمع‌بندی عملکرد
+                </span>
+              </div>
+              {isFake ? <FakeDataBadge /> : null}
             </div>
             <p className="text-sm leading-relaxed text-foreground/90 sm:text-[15px]">
-              {SUMMARY_TEXT}
+              {summary}
             </p>
           </div>
 
-          <ul className="flex flex-wrap gap-2">
-            {SUMMARY_CHECKS.map((item) => (
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {periodReturns.map((item) => (
               <li
                 key={item.id}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-gain/25 bg-gain/10 px-2.5 py-1.5 text-xs font-medium shadow-[0_0_20px_color-mix(in_oklab,var(--gain)_12%,transparent)]"
+                className="rounded-xl border border-gain/25 bg-gain/10 px-2.5 py-2 text-center shadow-[0_0_20px_color-mix(in_oklab,var(--gain)_12%,transparent)]"
               >
-                <CheckCircle2Icon
-                  className="size-3.5 shrink-0 text-gain"
-                  aria-hidden
-                />
-                <span className="text-muted-foreground">{item.label}:</span>
-                <span className="text-foreground">{item.value}</span>
+                <p className="text-[10px] font-semibold text-muted-foreground">
+                  {item.label}
+                </p>
+                <p className="mt-0.5 text-lg font-extrabold tabular-nums text-gain sm:text-xl">
+                  {item.value}
+                </p>
               </li>
             ))}
           </ul>
