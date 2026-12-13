@@ -29,9 +29,23 @@ export const usernameSchema = z
     "ایمیل یا شماره موبایل (+98...) معتبر وارد کنید."
   )
 
+const HAS_LETTER = /[A-Za-z\u0600-\u06FF]/
+const HAS_DIGIT = /\d/
+const HAS_SYMBOL = /[^A-Za-z0-9\u0600-\u06FF\s]/
+
+/** Register / credentials: letter + digit + symbol, min 6. */
 export const passwordSchema = z
   .string()
   .min(6, "رمز عبور باید حداقل ۶ کاراکتر باشد.")
+  .refine((value) => HAS_LETTER.test(value), {
+    message: "رمز عبور باید حداقل یک حرف داشته باشد.",
+  })
+  .refine((value) => HAS_DIGIT.test(value), {
+    message: "رمز عبور باید حداقل یک عدد داشته باشد.",
+  })
+  .refine((value) => HAS_SYMBOL.test(value), {
+    message: "رمز عبور باید حداقل یک نماد داشته باشد (مثل ! @ # $).",
+  })
 
 export const credentialsSchema = z.object({
   username: usernameSchema,
@@ -62,13 +76,19 @@ export const loginBodySchema = z.object({
 export const loginFormSchema = loginBodySchema
 export type LoginFormValues = z.input<typeof loginFormSchema>
 
-/** Register form (react-hook-form): strict username + min-6 password. */
-export const registerFormSchema = z.object({
-  first_name: firstNameSchema,
-  last_name: lastNameSchema,
-  username: usernameSchema,
-  password: passwordSchema,
-})
+/** Register form (react-hook-form): names + identity + password confirm. */
+export const registerFormSchema = z
+  .object({
+    first_name: firstNameSchema,
+    last_name: lastNameSchema,
+    username: usernameSchema,
+    password: passwordSchema,
+    password_confirm: z.string().min(1, "تأیید رمز عبور الزامی است."),
+  })
+  .refine((data) => data.password === data.password_confirm, {
+    message: "رمز عبور و تأیید آن یکسان نیستند.",
+    path: ["password_confirm"],
+  })
 export type RegisterFormValues = z.input<typeof registerFormSchema>
 
 /** Validate + normalize; returns a Persian error message or the clean body. */

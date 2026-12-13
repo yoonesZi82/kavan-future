@@ -18,10 +18,11 @@ import {
   type AuthApiError,
 } from "@/lib/auth-api"
 import { loginFormSchema, type LoginFormValues } from "@/lib/auth-schemas"
+import { safePanelNextPath } from "@/lib/safe-next-path"
 
 export function LoginForm() {
   const searchParams = useSearchParams()
-  const nextPath = searchParams.get("next") || "/"
+  const nextPath = safePanelNextPath(searchParams.get("next"))
 
   const [showPassword, setShowPassword] = useState(false)
 

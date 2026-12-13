@@ -20,6 +20,7 @@ import { registerFormSchema, type RegisterFormValues } from "@/lib/auth-schemas"
 
 export function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false)
+  const [showPasswordConfirm, setShowPasswordConfirm] = useState(false)
 
   const {
     control,
@@ -34,6 +35,7 @@ export function RegisterForm() {
       last_name: "",
       username: "",
       password: "",
+      password_confirm: "",
     },
   })
 
@@ -154,7 +156,7 @@ export function RegisterForm() {
                   onValueChange={field.onChange}
                   onBlur={field.onBlur}
                   className="h-12 rounded-xl ps-10 pe-10"
-                  placeholder="حداقل ۶ کاراکتر"
+                  placeholder="حرف، عدد و نماد — حداقل ۶ کاراکتر"
                   autoComplete="new-password"
                   aria-invalid={fieldState.invalid || Boolean(serverError)}
                   disabled={isSubmitting}
@@ -166,6 +168,50 @@ export function RegisterForm() {
                   className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   {showPassword ? (
+                    <EyeOff className="size-4" />
+                  ) : (
+                    <Eye className="size-4" />
+                  )}
+                </button>
+              </span>
+              <p className="text-[11px] leading-4 text-muted-foreground">
+                باید شامل حرف، عدد و نماد باشد (مثل Abcd12!).
+              </p>
+              <FieldError error={fieldState.error} />
+            </label>
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="password_confirm"
+          render={({ field, fieldState }) => (
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="font-medium">تأیید رمز عبور</span>
+              <span className="relative">
+                <Lock className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  ref={field.ref}
+                  name={field.name}
+                  type={showPasswordConfirm ? "text" : "password"}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  onBlur={field.onBlur}
+                  className="h-12 rounded-xl ps-10 pe-10"
+                  placeholder="تکرار رمز عبور"
+                  autoComplete="new-password"
+                  aria-invalid={fieldState.invalid || Boolean(serverError)}
+                  disabled={isSubmitting}
+                />
+                <button
+                  type="button"
+                  aria-label={
+                    showPasswordConfirm ? "مخفی کردن رمز" : "نمایش رمز"
+                  }
+                  onClick={() => setShowPasswordConfirm((value) => !value)}
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPasswordConfirm ? (
                     <EyeOff className="size-4" />
                   ) : (
                     <Eye className="size-4" />

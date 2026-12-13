@@ -20,6 +20,13 @@ const nextConfig: NextConfig = {
     "@workspace/chart",
     "lightweight-charts-drawing",
   ],
+  // Legacy / mistaken post-login targets — dashboard lives at `/`.
+  async redirects() {
+    return [
+      { source: "/dashboard", destination: "/", permanent: false },
+      { source: "/dashboard/:path*", destination: "/", permanent: false },
+    ]
+  },
   // * Same-origin proxies — browser must not call upstream (CORS on deploy)
   async rewrites() {
     return [

@@ -7,6 +7,7 @@ import {
   parseCredentials,
   registerNamesSchema,
 } from "@/lib/auth-schemas"
+import { safePanelNextPath } from "@/lib/safe-next-path"
 
 export type AuthApiError = {
   status: number
@@ -145,7 +146,7 @@ export function redirectToPanelWithAccess(access: string, next = "/") {
   // Assign hash via URL API so encoding of JWT characters stays correct.
   url.hash = new URLSearchParams({
     access,
-    next: next.startsWith("/") ? next : "/",
+    next: safePanelNextPath(next),
   }).toString()
   window.location.assign(url.toString())
 }

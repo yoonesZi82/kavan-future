@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useAuth } from "@/features/auth/AuthProvider"
 import { SESSION_FLAG_COOKIE } from "@/lib/auth/cookie-names"
 import { getLoginUrl } from "@/lib/env"
+import { safePanelNextPath } from "@/lib/safe-next-path"
 
 const HANDOFF_KEY = "kf_auth_handoff"
 
@@ -27,10 +28,9 @@ function consumeHandoff(): Handoff | null {
       if (typeof parsed.access === "string" && parsed.access.trim()) {
         return {
           access: parsed.access,
-          next:
-            typeof parsed.next === "string" && parsed.next
-              ? parsed.next
-              : "/",
+          next: safePanelNextPath(
+            typeof parsed.next === "string" ? parsed.next : "/"
+          ),
         }
       }
     }
@@ -43,7 +43,7 @@ function consumeHandoff(): Handoff | null {
 
   const params = new URLSearchParams(rawHash)
   const access = params.get("access")?.trim() || ""
-  const next = params.get("next") || "/"
+  const next = safePanelNextPath(params.get("next"))
 
   window.history.replaceState(
     null,
@@ -98,7 +98,7 @@ export default function AuthCallbackPage() {
         } catch {
           // ignore
         }
-        const dest = handoff.next.startsWith("/") ? handoff.next : "/"
+        const dest = safePanelNextPath(handoff.next)
         // Soft navigate so the in-memory access token survives
         router.replace(dest)
       })().catch(() => {
