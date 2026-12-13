@@ -78,11 +78,11 @@ export type Phase3Signals = {
   [key: string]: unknown
 }
 
+/** One day in `comparison.series` (phase3, confirmed shape). */
 export type ComparisonSeriesPoint = {
   date: string
-  portfolio_twr_percent?: number
-  asset_return_percent?: number
-  [key: string]: unknown
+  portfolio_twr_percent: number
+  asset_return_percent: number
 }
 
 export type ComparisonSummary = {
@@ -91,7 +91,6 @@ export type ComparisonSummary = {
   difference_percent?: number
   better?: "portfolio" | "asset" | string
   message?: string
-  [key: string]: unknown
 }
 
 export type Phase3Comparison = {
@@ -99,7 +98,6 @@ export type Phase3Comparison = {
   asset_name?: string
   series?: ComparisonSeriesPoint[]
   summary?: ComparisonSummary
-  [key: string]: unknown
 }
 
 export type AvailableAsset = {
@@ -124,12 +122,23 @@ export type RealUsdReturns = {
 }
 
 export type Phase3Data = {
+  portfolio_id?: string | number
+  as_of_date?: string
+  period?: string
+  days_count?: number
+  usdt_source?: string
+  usdt_as_of_date?: string
+  geram18_source?: string
+  geram18_as_of_date?: string
+  asset_sources?: Record<string, string>
+  usd_irr_rate_used?: number
+  geram18_price_used?: number
+  benchmark_source?: string
   twr_analysis?: TwrAnalysis
   signals?: Phase3Signals
   comparison?: Phase3Comparison
   available_assets?: AvailableAsset[]
   real_usd_returns?: RealUsdReturns
-  [key: string]: unknown
 }
 
 export type Phase3Response = {

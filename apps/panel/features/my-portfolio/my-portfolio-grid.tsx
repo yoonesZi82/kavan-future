@@ -33,6 +33,7 @@ import {
   SellTransactionModal,
 } from "@/features/my-portfolio/transactions/components/transaction-modal"
 import { TradeImpactModal } from "@/features/my-portfolio/trade-impact/components/trade-impact-modal"
+import { PortfolioComparisonSection } from "./components/portfolio-comparison-section"
 import { AssetAllocationCard } from "./components/asset-allocation-card"
 import { AssetTradesDialog } from "./components/asset-trades-dialog"
 import { HoldingsCard } from "./components/holdings-card"
@@ -299,6 +300,8 @@ function MyPortfolioGridInner() {
           )}
         </div>
       </div>
+
+      <PortfolioComparisonSection />
 
       {/* ── ردیف ۳: عملکرد + تحلیل + بیشترین تغییرات ──────────── */}
       <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_minmax(0,3fr)]">
