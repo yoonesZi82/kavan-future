@@ -31,6 +31,7 @@ import {
 import { cn } from "@workspace/ui/lib/utils"
 import { buildTransactionPayload } from "@/features/my-portfolio/transactions/build-transaction-payload"
 import { useCreateTransaction } from "@/features/my-portfolio/transactions/hooks"
+import { validateMinAmount } from "@/features/my-portfolio/transactions/validation"
 
 type CashKind = "deposit" | "withdraw"
 
@@ -88,12 +89,18 @@ export function CashTransactionDialog({
   const submitting = createTx.isPending
   const amountValue = parseAmount(amount)
   const isoDate = jalaliToIso(date)
-  const canSubmit = amountValue != null && !!isoDate && !submitting
+  const minResult = validateMinAmount(amountValue)
+  const canSubmit =
+    amountValue != null && minResult.ok && !!isoDate && !submitting
 
   async function handleSubmit() {
     setLocalError(null)
     if (amountValue == null) {
       setLocalError("مبلغ معتبر وارد کنید.")
+      return
+    }
+    if (!minResult.ok) {
+      setLocalError(minResult.message)
       return
     }
     if (!isoDate) {
@@ -158,6 +165,11 @@ export function CashTransactionDialog({
                 className="font-sans text-sm tabular-nums"
               />
             </InputGroup>
+            {!minResult.ok ? (
+              <p className="text-xs text-loss" role="alert">
+                {minResult.message}
+              </p>
+            ) : null}
           </div>
 
           <div className="space-y-2">

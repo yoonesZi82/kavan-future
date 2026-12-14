@@ -7,6 +7,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { toApiError } from "@/lib/api/errors"
 import { queryKeys } from "@/lib/api/query-keys"
+import { formatToman, formatUsd } from "@/lib/format"
 import {
   useSupportedAssets,
   useUsdIrrRate,
@@ -19,7 +20,7 @@ import {
 } from "../build-transaction-payload"
 import { updateTransaction } from "../update-transaction"
 import type { AssetCurrencyInput } from "../validation"
-import { validateCash, validatePrice } from "../validation"
+import { validateCash, validateMinAmount, validatePrice } from "../validation"
 import { PricePerUnitField } from "./price-per-unit-field"
 import type { PortfolioTransaction } from "../types"
 
@@ -31,6 +32,16 @@ type TransactionModalProps = {
   mode: TransactionModalMode
   initialAsset?: string
   initialTransaction?: PortfolioTransaction | null
+}
+
+function formatAssetPrice(
+  price: number | null,
+  currency: AssetCurrencyInput
+): string {
+  if (price === null) return "—"
+  return currency === "USD"
+    ? formatUsd(price)
+    : `${formatToman(price)} تومان`
 }
 
 function todayIso(): string {
@@ -121,8 +132,20 @@ export function TransactionModal({
     [transactionType, derivedCurrency, price, quantity, cashIrr, usdRate]
   )
 
+  // Trade total in Toman (USD assets converted with the displayed rate).
+  const totalToman = useMemo(() => {
+    if (price == null || quantity == null) return null
+    const total = price * quantity
+    if (derivedCurrency === "USD") {
+      return usdRate != null && usdRate > 0 ? total * usdRate : null
+    }
+    return total
+  }, [price, quantity, derivedCurrency, usdRate])
+  const minResult = useMemo(() => validateMinAmount(totalToman), [totalToman])
+
   const canSubmit =
     !!asset &&
+    minResult.ok &&
     (quantity ?? 0) > 0 &&
     (price ?? 0) > 0 &&
     // The rate sent with the trade must be the one shown to the user.
@@ -211,10 +234,18 @@ export function TransactionModal({
           >
             {assets.map((a) => (
               <option key={a.symbol} value={a.symbol}>
-                {a.label}
+                {a.label} — {formatAssetPrice(a.price, a.currency)}
               </option>
             ))}
           </select>
+          {selected ? (
+            <span className="text-xs text-muted-foreground">
+              قیمت لحظه‌ای بازار:{" "}
+              <span className="font-semibold tabular-nums text-foreground">
+                {formatAssetPrice(selected.price, selected.currency)}
+              </span>
+            </span>
+          ) : null}
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
@@ -248,6 +279,11 @@ export function TransactionModal({
           <Input type="date" value={date} onValueChange={setDate} />
         </label>
 
+        {!minResult.ok ? (
+          <p className="text-xs text-loss" role="alert">
+            {minResult.message}
+          </p>
+        ) : null}
         {!cashResult.ok ? (
           <p className="text-xs text-loss" role="alert">
             {cashResult.message}

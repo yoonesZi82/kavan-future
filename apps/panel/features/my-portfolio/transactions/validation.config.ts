@@ -1,3 +1,5 @@
+/** Smallest amount (Toman) accepted for a cash or trade transaction. */
+export const MIN_TRANSACTION_AMOUNT_TOMAN = 1_000_000
 /** // ASSUMPTION: confirm with product */
 export const TOMAN_HIGH_RATIO = 5
 /** // ASSUMPTION: confirm with product */

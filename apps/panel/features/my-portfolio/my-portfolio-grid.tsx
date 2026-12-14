@@ -26,7 +26,6 @@ import { getPortfolioPhase3 } from "@/features/my-portfolio/phase3/api"
 import { AdminDebugPanel } from "@/features/my-portfolio/phase1/components/admin-debug-panel"
 import { DailyChangeCards } from "@/features/my-portfolio/phase4/components/daily-change-cards"
 import { resolveDailyChange } from "@/features/my-portfolio/phase4/resolve-daily-change"
-import { TransactionsListSection } from "@/features/my-portfolio/transactions/components/transactions-list-section"
 import {
   AddTransactionModal,
   EditTransactionModal,
@@ -35,6 +34,7 @@ import {
 import { TradeImpactModal } from "@/features/my-portfolio/trade-impact/components/trade-impact-modal"
 import { PortfolioComparisonSection } from "./components/portfolio-comparison-section"
 import { AssetAllocationCard } from "./components/asset-allocation-card"
+import { CollapsibleSection } from "./components/collapsible-section"
 import { AssetTradesDialog } from "./components/asset-trades-dialog"
 import { HoldingsCard } from "./components/holdings-card"
 import { MoversPanel } from "./components/movers-panel"
@@ -227,12 +227,6 @@ function MyPortfolioGridInner() {
         }
         onRefresh={handleRefresh}
         refreshing={refreshing}
-        aboveTicker={
-          <TransactionsListSection
-            onRowClick={(id) => openImpact(id)}
-            onEdit={(tx) => setEditTx(tx)}
-          />
-        }
       />
 
       {/* ── ردیف ۱: کارت‌های KPI ─────────────────────────────── */}
@@ -333,26 +327,22 @@ function MyPortfolioGridInner() {
       </div>
 
       {/* ── جزئیات بیشتر از API (بدون تغییر نسبت به قبل) ──────── */}
-      <section className="space-y-4" aria-label="جزئیات تکمیلی">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold">جزئیات تکمیلی</h2>
-            {asOf ? (
-              <p className="text-xs text-muted-foreground">
-                تاریخ داده: {formatJalaliDate(asOf)}
+      <CollapsibleSection
+        title="جزئیات تکمیلی"
+        meta={
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            {asOf ? <p>تاریخ داده: {formatJalaliDate(asOf)}</p> : null}
+            {typeof live.data.cash_irr === "number" ? (
+              <p>
+                نقدینگی:{" "}
+                <span className="font-semibold tabular-nums text-foreground">
+                  {formatToman(live.data.cash_irr)} تومان
+                </span>
               </p>
             ) : null}
           </div>
-          {typeof live.data.cash_irr === "number" ? (
-            <p className="text-xs text-muted-foreground">
-              نقدینگی:{" "}
-              <span className="font-semibold tabular-nums text-foreground">
-                {formatToman(live.data.cash_irr)} تومان
-              </span>
-            </p>
-          ) : null}
-        </div>
-
+        }
+      >
         <PeriodCurrencyControls
           period={url.period}
           currency={url.currency}
@@ -435,7 +425,7 @@ function MyPortfolioGridInner() {
         {!analysisQuery.isError ? (
           <RealUsdReturnsTable data={analysis.data.real_usd_returns} />
         ) : null}
-      </section>
+      </CollapsibleSection>
 
       <AdminDebugPanel
         data={{

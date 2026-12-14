@@ -8,12 +8,42 @@ import { setPhase1Cache } from "@/features/my-portfolio/phase1/hooks"
 import type { Phase1Data, Phase1Response } from "@/features/my-portfolio/phase1/types"
 import { readSyncStatus } from "@/features/my-portfolio/sync"
 import { createTransaction, getTransactions } from "./api"
+import { deleteTransaction } from "./delete-transaction"
 import type { CreateTransactionBody } from "./types"
 
 export function useTransactions() {
   return useQuery({
     queryKey: queryKeys.portfolio.transactions(),
     queryFn: getTransactions,
+  })
+}
+
+export function useDeleteTransaction() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: string | number) => deleteTransaction(id),
+    onSuccess: () => {
+      toast.success("تراکنش حذف شد.")
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.portfolio.transactions(),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.portfolio.phase1(),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: [...queryKeys.portfolio.all, "phase2"],
+      })
+      void queryClient.invalidateQueries({
+        queryKey: [...queryKeys.portfolio.all, "phase3"],
+      })
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.portfolio.phase4(),
+      })
+    },
+    onError: (error) => {
+      toast.error(isApiError(error) ? error.message : "حذف تراکنش ناموفق بود.")
+    },
   })
 }
 

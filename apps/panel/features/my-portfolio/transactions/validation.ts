@@ -1,4 +1,5 @@
 import {
+  MIN_TRANSACTION_AMOUNT_TOMAN,
   TOMAN_HIGH_RATIO,
   TOMAN_LOW_RATIO,
   USD_AS_TOMAN_TOLERANCE,
@@ -91,6 +92,20 @@ export function validatePrice(input: {
     }
   }
 
+  return { ok: true }
+}
+
+export const MIN_AMOUNT_MESSAGE =
+  "حداقل مبلغ هر تراکنش ۱٬۰۰۰٬۰۰۰ تومان (۱ میلیون تومان) است."
+
+/** Rejects any transaction whose total is below 1,000,000 Toman. */
+export function validateMinAmount(
+  amountToman: number | null | undefined
+): CashValidationResult {
+  if (amountToman == null || !Number.isFinite(amountToman)) return { ok: true }
+  if (amountToman < MIN_TRANSACTION_AMOUNT_TOMAN) {
+    return { ok: false, message: MIN_AMOUNT_MESSAGE }
+  }
   return { ok: true }
 }
 

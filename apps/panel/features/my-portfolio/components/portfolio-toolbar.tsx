@@ -3,12 +3,9 @@
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import {
-  HistoryIcon,
-  LineChartIcon,
-  WalletIcon,
-} from "lucide-react"
+import { LineChartIcon, WalletIcon } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
+import { TransactionsListSection } from "@/features/my-portfolio/transactions/components/transactions-list-section"
 import { CashTransactionDialog } from "./cash-transaction-dialog"
 
 export function PortfolioToolbar() {
@@ -25,17 +22,7 @@ export function PortfolioToolbar() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-start gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          nativeButton={false}
-          className="gap-1.5"
-          render={<Link href="/my-portfolio/history" />}
-        >
-          <HistoryIcon className="size-3.5" aria-hidden />
-          تاریخچه معاملات
-        </Button>
+        <TransactionsListSection />
         <Button
           type="button"
           variant="outline"

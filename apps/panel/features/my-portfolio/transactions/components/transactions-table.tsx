@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { LineChartIcon, Trash2Icon } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import {
   Tooltip,
@@ -27,6 +28,10 @@ export type TransactionsTableProps = {
   rows: PortfolioTransaction[]
   onRowClick?: (id: string | number) => void
   onEdit?: (tx: PortfolioTransaction) => void
+  /** Per-row chart button (trade impact on portfolio performance). */
+  onImpact?: (id: string | number) => void
+  /** Per-row delete button. */
+  onDelete?: (tx: PortfolioTransaction) => void
   pageSize?: number
   /** Optional controlled pagination; defaults to internal client paging. */
   page?: number
@@ -37,6 +42,8 @@ export function TransactionsTable({
   rows,
   onRowClick,
   onEdit,
+  onImpact,
+  onDelete,
   pageSize = 10,
   page: controlledPage,
   onPageChange,
@@ -49,6 +56,8 @@ export function TransactionsTable({
     () => paginateRows(rows, { page, pageSize }),
     [rows, page, pageSize]
   )
+
+  const hasActions = Boolean(onEdit || onImpact || onDelete)
 
   if (rows.length === 0) {
     return (
@@ -71,7 +80,7 @@ export function TransactionsTable({
               <th className="px-3 py-2 font-medium">قیمت واحد</th>
               <th className="px-3 py-2 font-medium">مبلغ کل</th>
               <th className="px-3 py-2 font-medium">یادداشت</th>
-              {onEdit ? (
+              {hasActions ? (
                 <th className="px-3 py-2 font-medium">عملیات</th>
               ) : null}
             </tr>
@@ -133,19 +142,56 @@ export function TransactionsTable({
                       "—"
                     )}
                   </td>
-                  {onEdit ? (
+                  {hasActions ? (
                     <td className="px-3 py-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          onEdit(tx)
-                        }}
-                      >
-                        ویرایش
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        {onEdit ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              onEdit(tx)
+                            }}
+                          >
+                            ویرایش
+                          </Button>
+                        ) : null}
+                        {onImpact ? (
+                          <Button
+                            type="button"
+                            size="icon-sm"
+                            variant="ghost"
+                            title="نمودار تاثیر روی عملکرد سبد"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              onImpact(tx.id)
+                            }}
+                          >
+                            <LineChartIcon className="size-3.5" aria-hidden />
+                            <span className="sr-only">
+                              نمودار تاثیر روی عملکرد سبد
+                            </span>
+                          </Button>
+                        ) : null}
+                        {onDelete ? (
+                          <Button
+                            type="button"
+                            size="icon-sm"
+                            variant="ghost"
+                            title="حذف تراکنش"
+                            className="text-loss hover:bg-loss/10 hover:text-loss"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              onDelete(tx)
+                            }}
+                          >
+                            <Trash2Icon className="size-3.5" aria-hidden />
+                            <span className="sr-only">حذف تراکنش</span>
+                          </Button>
+                        ) : null}
+                      </div>
                     </td>
                   ) : null}
                 </tr>

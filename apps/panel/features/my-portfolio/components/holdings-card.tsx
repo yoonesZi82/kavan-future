@@ -94,7 +94,8 @@ export function HoldingsCard({
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return []
+    // Empty query on focus: list every market asset with its live price.
+    if (!q) return catalog
     return catalog.filter(
       (asset) =>
         asset.symbol.toLowerCase().includes(q) || asset.label.includes(query.trim())
@@ -140,18 +141,16 @@ export function HoldingsCard({
                   onChange={(event) => {
                     const next = event.target.value
                     setQuery(next)
-                    setSearchOpen(next.trim().length > 0)
+                    setSearchOpen(true)
                   }}
-                  onFocus={() => {
-                    if (query.trim().length > 0) setSearchOpen(true)
-                  }}
+                  onFocus={() => setSearchOpen(true)}
                   placeholder="جستجوی دارایی..."
                   className="text-sm"
                   autoComplete="off"
                 />
               </InputGroup>
 
-              {searchOpen && query.trim().length > 0 ? (
+              {searchOpen ? (
                 <div
                   role="listbox"
                   className="absolute inset-x-0 top-[calc(100%+0.35rem)] z-50 max-h-72 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-md ring-1 ring-foreground/10"
@@ -194,7 +193,7 @@ export function HoldingsCard({
                               ? "—"
                               : asset.currency === "USD"
                                 ? formatUsd(asset.price)
-                                : formatToman(asset.price)}
+                                : `${formatToman(asset.price)} تومان`}
                           </span>
                           <Button
                             type="button"
